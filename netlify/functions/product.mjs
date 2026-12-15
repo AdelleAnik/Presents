@@ -6,7 +6,7 @@ export const config = {
   rateLimit: { windowLimit: 15, windowSize: 60, aggregateBy: ['ip', 'domain'] }
 };
 
-// Only the named Netlify demo may use the development Clerk issuer.
+// A normal production bundle only accepts the live issuer on the main domain.
 const demoOrigin = 'https://demo--mypresents.netlify.app';
 const keysets = new Map();
 export default async function handler(request) {
@@ -14,7 +14,8 @@ export default async function handler(request) {
   const origin = new URL(request.url).origin;
   if (request.headers.get('origin') !== origin) return new Response(null, { status: 403 });
   const key = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY;
-  const demo = origin === demoOrigin;
+  const demo = origin === demoOrigin || (process.env.PRESENTS_PORTFOLIO === 'true' &&
+    origin === 'https://mypresents.netlify.app');
   if (!demo && !key?.startsWith('pk_live_')) return new Response(null, { status: 503 });
   const issuer = demo ? 'https://natural-bat-79.clerk.accounts.dev' : 'https://' + Buffer.from(key.slice(8), 'base64').toString().slice(0, -1);
   try {

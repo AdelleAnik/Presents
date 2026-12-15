@@ -5,7 +5,7 @@ A beautifully animated and responsive wishlist app built with **React** and **Fr
 ---
 ## 🌟 Demo
 
-🎥 **Live Demo:** (https://adellepresents.netlify.app/) 
+🎥 **Portfolio demo (Clerk Development):** (https://mypresents.netlify.app/)
 
 ## ✨ Features
 

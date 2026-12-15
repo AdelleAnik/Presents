@@ -1,6 +1,7 @@
 require('esbuild').buildSync({
   entryPoints: ['netlify/functions/product.mjs'],
   bundle: true,
+  define: { 'process.env.PRESENTS_PORTFOLIO': JSON.stringify(process.env.PRESENTS_PORTFOLIO || 'false') },
   platform: 'node',
   format: 'esm',
   target: 'node22',
