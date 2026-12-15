@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
@@ -43,7 +43,7 @@ test("does not display ambiguous results", async () => {
 function renderList(mocks) {
   const refetch = jest.fn().mockResolvedValue({});
   render(<MockedProvider mocks={mocks} addTypename={false}>
-    <Homepage profile={profile} refetch={refetch} />
+    <MemoryRouter><Homepage profile={profile} refetch={refetch} /></MemoryRouter>
   </MockedProvider>);
   fireEvent.click(screen.getByText("Books"));
   return refetch;
@@ -185,4 +185,42 @@ test("combines search, visibility and price order and restores categories", asyn
   expect(screen.getByText(/No matches/)).toBeInTheDocument();
   fireEvent.click(screen.getByText("Clear filters"));
   expect(screen.getByText("2 items")).toBeInTheDocument();
+});
+
+function HistoryControls() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return <>
+    <output data-testid="url">{location.pathname}{location.search}</output>
+    <button onClick={() => navigate(-1)}>Browser back</button>
+    <button onClick={() => navigate(1)}>Browser forward</button>
+  </>;
+}
+
+test("Back returns to the dashboard before login and Forward restores the category", () => {
+  render(<MockedProvider><MemoryRouter initialEntries={["/sign-in", "/dashboard"]}>
+    <HistoryControls /><Homepage profile={profile} />
+  </MemoryRouter></MockedProvider>);
+  fireEvent.click(screen.getByText("Books"));
+  expect(screen.getByTestId("url")).toHaveTextContent("/dashboard?category=Books");
+  fireEvent.change(screen.getByLabelText("Search gifts"), { target: { value: "fiction" } });
+  fireEvent.click(screen.getByText("Browser back"));
+  expect(screen.getByTestId("url").textContent).toBe("/dashboard");
+  expect(screen.getByText("2 items")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Browser forward"));
+  expect(screen.getByText("Book 1")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("← Categories"));
+  expect(screen.getByTestId("url").textContent).toBe("/dashboard");
+});
+
+test("a direct public category link keeps the profile and unrelated parameters", () => {
+  const user = { ...profile, gifts: [{ ...profile.gifts[0], category: "Café & Tea" }] };
+  render(<MockedProvider><MemoryRouter initialEntries={["/u/ana?ref=share&category=Caf%C3%A9+%26+Tea"]}>
+    <HistoryControls /><Homepage profile={user} readOnly />
+  </MemoryRouter></MockedProvider>);
+  expect(screen.getByText("Book 1")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("← Categories"));
+  expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share");
+  fireEvent.click(screen.getByText("Café & Tea"));
+  expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share&category=Caf%C3%A9+%26+Tea");
 });

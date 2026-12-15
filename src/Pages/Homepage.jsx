@@ -1,3 +1,4 @@
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import React, { useEffect, useRef, useState } from "react";
 import './Homepage.css';
 import CardList from "../Components/CardsList";
@@ -33,14 +34,40 @@ function groupByCategory(items) {
   );
 }
 
-function Homepage({ profile, refetch, readOnly = false }) {
+function Homepage(props) {
+  const [params, setParams] = useSearchParams();
+  const { state, key } = useLocation();
+  const navigate = useNavigate();
+  const selectedCategory = params.get("category");
+
+  function openCategory(category, giftId = null) {
+    const next = new URLSearchParams(params);
+    next.set("category", category);
+    setParams(next, { state: { fromCategories: true, giftId } });
+  }
+
+  function backToCategories() {
+    if (state?.fromCategories) {
+      navigate(-1);
+      return;
+    }
+    // An external link has no list entry to go back to.
+    const next = new URLSearchParams(params);
+    next.delete("category");
+    setParams(next, { replace: true });
+  }
+
+  return <GiftList key={key} {...props} selectedCategory={selectedCategory}
+    openCategory={openCategory} backToCategories={backToCategories} initialHighlight={state?.giftId} />;
+}
+
+function GiftList({ profile, refetch, readOnly = false, selectedCategory, openCategory, backToCategories, initialHighlight }) {
   const presents = profile.gifts;
-  const [selectedCategory, setSelectedCategory] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [flyCard, setFlyCard] = useState(null); // { from, to, category, id }
   const [editingItem, setEditingItem] = useState(null);
   const [deletePresent] = useMutation(DELETE_PRESENT);
-  const [highlightGiftId, setHighlightGiftId] = useState(null);
+  const [highlightGiftId, setHighlightGiftId] = useState(initialHighlight ?? null);
   const [search, setSearch] = useState("");
   const [visibility, setVisibility] = useState("all");
   const [order, setOrder] = useState("default");
@@ -99,11 +126,7 @@ function Homepage({ profile, refetch, readOnly = false }) {
     }
   };
 
-  const goToGift = (gift) => {
-    reset();
-    setSelectedCategory(gift.category);
-    setHighlightGiftId(gift.id);
-  };
+  const goToGift = gift => openCategory(gift.category, gift.id);
 
 
   return (
@@ -144,13 +167,13 @@ function Homepage({ profile, refetch, readOnly = false }) {
           <div className="categories">
             {groupedPresents.map(([category, items]) => (
               <CategoryCard key={category} ref={el => { categoryRefs.current[category] = el; }}
-                category={category} items={items} onClick={() => setSelectedCategory(category)} />
+                category={category} items={items} onClick={() => openCategory(category)} />
             ))}
           </div>
         ) : (
           <>
             <div className="result-bar">
-              <button onClick={() => { reset(); setSelectedCategory(null); }}>← Categories</button>
+              <button onClick={selectedCategory === null ? reset : backToCategories}>← Categories</button>
               <strong aria-live="polite">{selectedCategory || "Results"} · {results.length}</strong>
               {filtering && <button onClick={reset}>Clear filters</button>}
             </div>
