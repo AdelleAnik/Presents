@@ -14,10 +14,10 @@ const CategoryCard = React.forwardRef(({ category, itemCount, onClick }, ref) =>
         margin: '20px',
       }}
     >
-      <Card
+      <Card component="button" type="button"
         onClick={onClick}
         sx={{
-          minWidth: 160,
+          border: 0, minWidth: 160,
           maxWidth: 220,
           height: 120,
           p: 2,
@@ -67,7 +67,7 @@ const CategoryCard = React.forwardRef(({ category, itemCount, onClick }, ref) =>
             }
           }}
         >
-          {itemCount} items
+          {itemCount} {itemCount === 1 ? 'item' : 'items'}
         </Typography>
 
 
@@ -76,4 +76,3 @@ const CategoryCard = React.forwardRef(({ category, itemCount, onClick }, ref) =>
   );
 });
 export default CategoryCard;
-

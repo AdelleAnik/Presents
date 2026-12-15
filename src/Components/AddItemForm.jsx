@@ -1,23 +1,16 @@
 import React, { useState } from 'react';
-import { gql, useApolloClient, useMutation, useQuery } from '@apollo/client';
-import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import { gql, useApolloClient, useMutation } from '@apollo/client';
+import { Switch, FormControlLabel, Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { motion } from 'framer-motion';
 import './AddItemForm.css';
 import { addOwnedPresent } from '../utils/addOwnedPresent';
 
 
-const GET_CATEGORIES = gql`
-  query GetCategories {
-    presents(distinct_on: category, order_by: { category: asc }) {
-      category
-    }
-  }
-`;
-
-const ADD_PRESENT = gql`
+export const ADD_PRESENT = gql`
   mutation AddPresent(
     $owner_id: Int!
+    $is_public: Boolean!
     $name: String
     $image_url: String
     $description: String
@@ -28,6 +21,7 @@ const ADD_PRESENT = gql`
     insert_presents(
       objects: {
         owner_id: $owner_id
+        is_public: $is_public
         name: $name
         image_url: $image_url
         description: $description
@@ -58,7 +52,7 @@ const DELETE_PRESENTS_BY_CATEGORY = gql`
   }
 `;
 
-const UPDATE_PRESENT = gql`
+export const UPDATE_PRESENT = gql`
   mutation UpdatePresent($id: Int!, $changes: presents_set_input!) {
     update_presents_by_pk(pk_columns: { id: $id }, _set: $changes) {
       id
@@ -66,17 +60,19 @@ const UPDATE_PRESENT = gql`
   }
 `;
 
-function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
+function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
   const isEditMode = Boolean(initialData?.id);
   const [formData, setFormData] = useState({
     name: initialData?.name || '',
-    category: initialData?.category || '',
+    category: initialData?.category || defaultCategory || '',
     price: initialData?.price || '',
     description: initialData?.description || '',
     image_url: initialData?.image_url || '',
     url: initialData?.url || '',
   });
 
+  const [isPublic, setIsPublic] = useState(initialData?.is_public === true);
+  const [saving, setSaving] = useState(false);
   const client = useApolloClient();
   const [addPresent] = useMutation(ADD_PRESENT);
   const [updatePresent] = useMutation(UPDATE_PRESENT);
@@ -110,10 +106,6 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
     }
   };
 
-  //graphql
-  const { data } = useQuery(GET_CATEGORIES);
-  const categories = data?.presents?.map((cat) => cat.category).filter(Boolean) || [];
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
@@ -133,28 +125,36 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const missingFields = Object.entries(formData).filter(([_, value]) => !value);
+    const missingFields = Object.entries(formData).filter(([key, value]) => key !== 'image_url' && !value.trim());
     if (missingFields.length > 0) {
       alert(`Please fill out all fields: ${missingFields.map(([key]) => key).join(', ')}`);
       return;
     }
 
+    if (saving) return;
+    if (!/^https?:\/\//i.test(formData.url)) {
+      alert('Please enter a link starting with https:// or http://');
+      return;
+    }
+    const fields = { ...formData, is_public: isPublic };
+    const button = e.currentTarget.querySelector('button[type="submit"]');
+    setSaving(true);
     try {
       if (isEditMode) {
-        await updatePresent({
+        const result = await updatePresent({
           variables: {
             id: initialData.id,
-            changes: { ...formData },
+            changes: fields,
           },
         });
+        if (!result.data?.update_presents_by_pk) throw new Error('Gift not updated');
         onSuccess();
         onClose();
         return; // Skip flying animation for edit
       }
 
-      await addOwnedPresent(client, addPresent, formData);
-
-      const button = document.querySelector('button[type="submit"]');
+      const result = await addOwnedPresent(client, addPresent, fields);
+      if (!result.data?.insert_presents?.affected_rows) throw new Error('Gift not added');
       const rect = button.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
@@ -172,7 +172,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
       onSuccess();
       onClose();
     } catch (error) {
-      console.error('Error submitting item:', error);
+      setSaving(false);
       alert('Could not save this gift. Check your account and permissions.');
     }
   };
@@ -237,7 +237,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
             }}
           >
             {/* ✨ Add New Item ✨ */}
-            {isEditMode ? 'Edit' : 'Add'} New Item
+            {isEditMode ? 'Edit Gift' : 'Add a Gift'}
           </Typography>
         </motion.div>
 
@@ -257,9 +257,9 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
                       options={categories}
                       value={formData.category}
                       onChange={handleCategoryChange}
-                      renderOption={(props, option) => (
+                      renderOption={({ key, ...props }, option) => (
                         <li
-                          {...props}
+                          key={key} {...props}
                           style={{
                             display: 'flex',
                             justifyContent: 'space-between',
@@ -381,11 +381,15 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
               </Grid>
             ))}
           </Grid>
+          <FormControlLabel
+            control={<Switch checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />}
+            label="Show on my public profile"
+          />
         </motion.div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
           <Button
             type="button"
-            onClick={onClose}
+            disabled={saving} onClick={onClose}
             variant="outlined"
             sx={{
               borderRadius: '999px',
@@ -409,6 +413,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
 
           <Button
             type="submit"
+            disabled={saving}
             variant="contained"
             sx={{
               backgroundColor: '#f06292',
@@ -466,13 +471,14 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
                 try {
                   await deletePresents({
                     variables: { category: categoryToDelete },
-                    refetchQueries: [{ query: GET_CATEGORIES }],
+
                   });
                   if (formData.category === categoryToDelete) {
                     setFormData((prev) => ({ ...prev, category: '' }));
                   }
                   setOpenDeleteModal(false);
-                  setSnackbarOpen(true); // Show success toast
+                  setSnackbarOpen(true);
+                  onSuccess();
                 } catch (err) {
                   console.error('Error deleting category:', err);
                   alert('Something went wrong while deleting.');
@@ -487,7 +493,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
           open={snackbarOpen}
           autoHideDuration={3000}
           onClose={() => setSnackbarOpen(false)}
-          message={`🎉 Gift added successfully!`}
+          message={`Category deleted.`}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         />
 
@@ -497,4 +503,3 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
 }
 
 export default AddItemForm;
-

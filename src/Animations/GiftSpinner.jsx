@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button, Box, Typography } from '@mui/material';
 import { motion, useAnimation } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -10,10 +10,18 @@ function GiftSpinner({ presents, goToGift }) {
     const [reelItems, setReelItems] = useState([]);
     const [isBlurry, setIsBlurry] = useState(false);
 
-    const dingSound = new Audio('/bell.mp3');
-    dingSound.volume = 0.25; // 25% volume
-    const drumRoll = new Audio('/drum-roll.mp3');
-    drumRoll.volume = 0.25; // 25% volume 
+    const spinTimer = useRef(null);
+    const [dingSound] = useState(() => new Audio('/bell.mp3'));
+    const [drumRoll] = useState(() => new Audio('/drum-roll.mp3'));
+    useEffect(() => {
+        dingSound.volume = drumRoll.volume = 0.25;
+        drumRoll.loop = true;
+        return () => {
+            clearTimeout(spinTimer.current);
+            dingSound.pause();
+            drumRoll.pause();
+        };
+    }, [dingSound, drumRoll]);
 
     const controls = useAnimation();
 
@@ -24,6 +32,7 @@ function GiftSpinner({ presents, goToGift }) {
         const randomGift = presents[initialIndex];
 
         const padded = [null, randomGift, null];
+        setSelectedGift(null);
         setReelItems(padded);
         controls.set({ y: -itemHeight });
     }, [presents, controls]);
@@ -36,28 +45,24 @@ function GiftSpinner({ presents, goToGift }) {
 
         const itemHeight = 260;
         const selectedIndex = Math.floor(Math.random() * presents.length);
-        const minRounds = 2;
-        const extraSpins = Math.floor(Math.random() * 3); // 0–2 extra
-        const totalItems = (minRounds + extraSpins) * presents.length + selectedIndex;
-
+        const totalItems = 36;
+        const start = selectedIndex + presents.length - (totalItems % presents.length);
         const paddedItems = [
             null,
-            ...Array.from({ length: totalItems + 1 }, (_, i) => presents[i % presents.length]),
+            ...Array.from({ length: totalItems + 1 }, (_, i) => presents[(start + i) % presents.length]),
             null
         ];
 
         // Reset scroll position to top before animating
-        await controls.set({ y: 0 });
+        controls.set({ y: 0 });
         setReelItems(paddedItems);
         setIsBlurry(true);
 
-        setTimeout(async () => {
+        spinTimer.current = setTimeout(async () => {
             const finalY = -itemHeight * (totalItems + 1);
 
-            let tickInterval = setInterval(() => {
-                // drumRoll.currentTime = 0;
-                drumRoll.play();
-            }, 115); 
+            drumRoll.currentTime = 0;
+            drumRoll.play().catch(() => {});
 
             const halfwayY = finalY * 0.75;
 
@@ -77,13 +82,13 @@ function GiftSpinner({ presents, goToGift }) {
                 },
             });
 
-            clearInterval(tickInterval);
+            drumRoll.pause();
 
             const winner = paddedItems[totalItems + 1];
             setSelectedGift(winner);
             setIsSpinning(false);
             setIsBlurry(false);
-            dingSound.play();
+            dingSound.play().catch(() => {});
             confetti({ particleCount: 100, spread: 70 });
         }, 50); // short delay
     };
@@ -127,7 +132,7 @@ function GiftSpinner({ presents, goToGift }) {
                                 justifyContent: 'center',
                             }}
                         >
-                            {gift ? (
+                            {gift && !gift.image_url ? gift.name : gift ? (
                                 <img
                                     src={gift.image_url}
                                     alt={gift.name}

@@ -8,10 +8,10 @@ function FlyingCard({ flyCard, onComplete }) {
     const trailRef = useRef([]);
 
     useEffect(() => {
-        let animation;
+        let animation, sparkleInterval;
         if (flyCard) {
             // Create sparkle trail
-            const sparkleInterval = setInterval(() => {
+            sparkleInterval = setInterval(() => {
                 const sparkle = document.createElement('div');
                 sparkle.className = 'trail-sparkle';
                 sparkle.style.left = `${flyCard.from.left + 50 + Math.random() * 10 - 5}px`;
@@ -31,7 +31,7 @@ function FlyingCard({ flyCard, onComplete }) {
             }, 1400); // Extended trail to match delayed animation
         }
 
-        return () => clearTimeout(animation);
+        return () => { clearTimeout(animation); clearInterval(sparkleInterval); };
     }, [flyCard]);
 
     if (!flyCard || !flyCard.to) return null;
@@ -66,6 +66,7 @@ function FlyingCard({ flyCard, onComplete }) {
                 const y = to.top + 40;
                 sparkleBurst(x, y);
 
+                onComplete();
                 // Rainbow ripple effect
                 const ripple = document.createElement('div');
                 ripple.className = 'rainbow-ripple';

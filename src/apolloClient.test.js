@@ -39,3 +39,11 @@ test('missing token blocks authenticated requests', async () => {
   await expect(client.query({ query, fetchPolicy: 'network-only' })).rejects.toThrow(/Missing Clerk token/);
   expect(global.fetch).not.toHaveBeenCalled();
 });
+
+test('public profile uses visitor permissions even when signed in', async () => {
+  const getToken = jest.fn();
+  const client = createApolloClient({ isSignedIn: true, getToken });
+  await client.query({ query, fetchPolicy: 'no-cache', context: { publicProfile: true } });
+  expect(getToken).not.toHaveBeenCalled();
+  expect(global.fetch.mock.calls[0][1].headers['x-hasura-role']).toBe('anonymous');
+});

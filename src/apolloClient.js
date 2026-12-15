@@ -7,8 +7,8 @@ export function createApolloClient({ getToken, isSignedIn }) {
   const uri = process.env.REACT_APP_HASURA_URL;
   if (!uri) throw new Error('Missing REACT_APP_HASURA_URL');
 
-  const auth = setContext(async (_, { headers = {} }) => {
-    if (!isSignedIn) {
+  const auth = setContext(async (_, { headers = {}, publicProfile }) => {
+    if (!isSignedIn || publicProfile) {
       return { headers: { ...headers, 'x-hasura-role': 'anonymous' } };
     }
     const token = await getToken({ template: 'hasura' });

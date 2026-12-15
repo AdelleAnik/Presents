@@ -1,6 +1,6 @@
 .card {
-  width: 240px;
-  height: 360px;
+  width: 220px;
+  min-height: 360px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -41,7 +41,7 @@
   right: 8px;
   display: flex;
   gap: 6px;
-  opacity: 0;
+  opacity: 1;
   transition: opacity 0.2s ease;
 }
 
@@ -74,4 +74,6 @@
   75%  { box-shadow: 0 0 20px rgba(126, 87, 194, 1); }
   100% { box-shadow: 0 0 0px rgba(126, 87, 194, 0.7); }
 }
-
+.card-content { overflow-wrap: anywhere; }
+.visibility { position: absolute; top: 8px; left: 8px; padding: 5px 10px; border-radius: 20px; background: white; color: #673390; font-size: 13px; }
+.card-link { padding-top: 44px; }

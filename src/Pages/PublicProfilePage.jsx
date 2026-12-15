@@ -25,6 +25,8 @@ export default function PublicProfilePage() {
   const normalized = username.replace(/^:/, "");
   const ilikeValue = normalized;
   const { data, loading, error } = useQuery(PUBLIC_PROFILE, {
+    context: { publicProfile: true },
+    fetchPolicy: "no-cache",
     variables: { username: ilikeValue },
   });
 
@@ -64,8 +66,9 @@ export default function PublicProfilePage() {
                   style={{ borderRadius: 8, marginTop: 8, maxWidth: "100%" }}
                 />
               )}
+              <p>CAD$ {g.price}</p>
               {g.description && <p style={{ fontSize: 14, marginTop: 8 }}>{g.description}</p>}
-              {g.url && (
+              {/^https?:\/\//i.test(g.url) && (
                 <a
                   href={g.url}
                   target="_blank"

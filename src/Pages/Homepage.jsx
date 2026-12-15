@@ -3,30 +3,16 @@ import './Homepage.css';
 import CardList from "../Components/CardsList";
 import CategoryCard from "../Components/CategoryCard";
 import AddItemForm from "../Components/AddItemForm";
-import { useQuery, gql, useMutation } from '@apollo/client';
-import { CircularProgress, Button, Typography, Fab, Box } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { gql, useMutation } from '@apollo/client';
+import { Button, Typography, Fab, Box } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { motion } from 'framer-motion';
 import confetti from "canvas-confetti";
 import FlyingCard from "../Animations/FlyingCard";
 import GiftSpinner from "../Animations/GiftSpinner";
 
 
-const GET_PRESENTS = gql`
-  query GetPresents {
-    presents {
-      id
-      category
-      description
-      image_url
-      name
-      price
-      url
-    }
-  }
-`;
-
-const DELETE_PRESENT = gql`
+export const DELETE_PRESENT = gql`
   mutation DeletePresent($id: Int!) {
     delete_presents_by_pk(id: $id) {
       id
@@ -47,8 +33,8 @@ function groupByCategory(items) {
   );
 }
 
-function Homepage() {
-  const { data, loading, refetch } = useQuery(GET_PRESENTS);
+function Homepage({ profile, refetch }) {
+  const presents = profile.gifts;
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
@@ -58,44 +44,30 @@ function Homepage() {
   const [highlightGiftId, setHighlightGiftId] = useState(null);
   const [showWheel, setShowWheel] = useState(true);
 
-  const categoryRefs = useRef({});
+  const categoryRefs = useRef(Object.create(null));
 
   useEffect(() => {
-    const seenWelcome = localStorage.getItem('seenWelcome');
+    const key = 'seenWelcome:' + profile.user_id;
+    const seenWelcome = localStorage.getItem(key);
     if (!seenWelcome) {
       setShowWelcome(true);
-      localStorage.setItem('seenWelcome', 'true');
+      localStorage.setItem(key, 'true');
       confetti({
         particleCount: 150,
         spread: 80,
         origin: { y: 0.3 }
       });
     }
-  }, []);
+  }, [profile.user_id]);
 
-
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh'
-      }}>
-        <CircularProgress />
-      </div>
-    );
-  }
-
-  if (!data || !data.presents) return <p>No data found!</p>;
-
-  const groupedPresents = groupByCategory(data.presents);
+  const groupedPresents = groupByCategory(presents);
   const handleDelete = async (item) => {
     const confirmDelete = window.confirm(`Are you sure you want to delete "${item.name}"?`);
     if (!confirmDelete) return;
 
     try {
-      await deletePresent({ variables: { id: item.id } });
+      const result = await deletePresent({ variables: { id: item.id } });
+      if (!result.data?.delete_presents_by_pk) throw new Error("Gift not deleted");
       await refetch(); // refresh list
     } catch (err) {
       console.error("Failed to delete:", err);
@@ -119,7 +91,9 @@ function Homepage() {
             setShowForm(false);
             setEditingItem(null);
           }}
-          onSuccess={refetch}
+          categories={groupedPresents.map(([name]) => name)}
+          defaultCategory={selectedCategory}
+          onSuccess={() => refetch().catch(() => alert('Please refresh your list.'))}
           initialData={editingItem} // ✨ pass the data here
           categoryRefs={categoryRefs}
           setFlyCard={setFlyCard}
@@ -133,7 +107,7 @@ function Homepage() {
           style={{ textAlign: 'center', marginBottom: '20px' }}
         >
           <Typography variant="h4" color="primary" fontWeight="bold">
-            Hi Adelle 👋
+            Hi {profile.display_name} 👋
           </Typography>
           <Typography variant="subtitle1" color="textSecondary">
             Ready to make someone smile today?
@@ -147,10 +121,10 @@ function Homepage() {
         transition={{ delay: 0.3, duration: 0.6 }}
       >
         <Typography variant="h3" align="center" sx={{ fontWeight: 'bold', color: 'purple' }}>
-          🎁 Gifts for Adelle
+          🎁 Gifts for {profile.display_name}
         </Typography>
         <Typography variant="subtitle1" align="center" color="text.secondary" gutterBottom>
-          Your magical wish list space ✨
+          {presents.length ? 'Your magical wish list space ✨' : 'Tap + to add your first gift'}
         </Typography>
       </motion.div>
       {!selectedCategory ? (
@@ -220,14 +194,7 @@ function Homepage() {
             Back to Categories
           </Button>
 
-          {/* <CardList
-            items={groupedPresents.find(([category]) => category === selectedCategory)[1]}
-            onEdit={(item) => {
-              setEditingItem(item);
-              setShowForm(true);
-            }}
-            onDelete={(item) => handleDelete(item)} // we'll define this next
-          /> */}
+
           {(() => {
             const selectedGroup = groupedPresents.find(([category]) => category === selectedCategory);
             const selectedItems = selectedGroup ? selectedGroup[1] : [];
@@ -260,7 +227,6 @@ function Homepage() {
                   </Typography>
                   <Typography variant="body1" color="text.secondary" gutterBottom>
                     Why not add something magical? ✨
-                    If you don't want to add anyhting that's okay, just go back to the page before and this category will automatically be deleted
                   </Typography>
                   <Button
                     variant="contained"
@@ -303,7 +269,7 @@ function Homepage() {
           zIndex: 10
         }}
       >
-        <Fab
+        <Fab aria-label="Add gift"
           onClick={() => setShowForm(true)}
           sx={{
             backgroundColor: '#f06292',
@@ -319,8 +285,8 @@ function Homepage() {
         </Fab>
       </motion.div>
       <FlyingCard flyCard={flyCard} onComplete={() => setFlyCard(null)} />
-      {showWheel && (
-        <GiftSpinner presents={data.presents} goToGift={goToGift} />
+      {showWheel && presents.length > 0 && (
+        <GiftSpinner presents={presents} goToGift={goToGift} />
       )}
 
 
