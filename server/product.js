@@ -1,4 +1,4 @@
-const cheerio = require('cheerio');
+const cheerio = require('cheerio/slim');
 const dns = require('node:dns').promises;
 const https = require('node:https');
 const ipaddr = require('ipaddr.js');

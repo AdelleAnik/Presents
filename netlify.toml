@@ -1,7 +1,7 @@
 [build]
-  command = "node server/check-env.cjs && npm run build"
+  command = "node server/check-env.cjs && npm run build:functions && npm run build"
   publish = "build"
-  functions = "netlify/functions"
+  functions = ".netlify-bundle"
 
 [build.environment]
   NODE_VERSION = "22"
@@ -9,7 +9,6 @@
 
 [functions]
   node_bundler = "esbuild"
-  external_node_modules = ["cheerio"]
 
 [[redirects]]
   from = "/*"

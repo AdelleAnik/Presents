@@ -6,18 +6,22 @@ export const config = {
   rateLimit: { windowLimit: 15, windowSize: 60, aggregateBy: ['ip', 'domain'] }
 };
 
-let keys;
+// Only the named Netlify demo may use the development Clerk issuer.
+const demoOrigin = 'https://demo--mypresents.netlify.app';
+const keysets = new Map();
 export default async function handler(request) {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
   const origin = new URL(request.url).origin;
   if (request.headers.get('origin') !== origin) return new Response(null, { status: 403 });
   const key = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY;
-  if (!key?.startsWith('pk_live_')) return new Response(null, { status: 503 });
-  const issuer = 'https://' + Buffer.from(key.slice(8), 'base64').toString().slice(0, -1);
+  const demo = origin === demoOrigin;
+  if (!demo && !key?.startsWith('pk_live_')) return new Response(null, { status: 503 });
+  const issuer = demo ? 'https://natural-bat-79.clerk.accounts.dev' : 'https://' + Buffer.from(key.slice(8), 'base64').toString().slice(0, -1);
   try {
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token) throw Error();
-    keys ??= createRemoteJWKSet(new URL('/.well-known/jwks.json', issuer));
+    if (!keysets.has(issuer)) keysets.set(issuer, createRemoteJWKSet(new URL('/.well-known/jwks.json', issuer)));
+    const keys = keysets.get(issuer);
     const { payload } = await jwtVerify(token, keys, {
       issuer, algorithms: ['RS256'], requiredClaims: ['exp', 'sub', 'sid', 'azp']
     });

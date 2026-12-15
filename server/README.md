@@ -18,3 +18,5 @@ REACT_APP_CLERK_PUBLISHABLE_KEY in both Builds and Functions, and
 REACT_APP_HASURA_URL in Builds. Use a production Clerk instance. Verify
 the Hasura issuer, JWT template, OAuth settings and existing profile mappings
 before switching traffic. The function checks the session token and origin.
+
+Run npm run build:functions before a manual preview deploy. The generated .netlify-bundle directory contains the self-contained function. Only https://demo--mypresents.netlify.app accepts the development issuer. This preview shares the local Hasura database. Never promote it to production.
