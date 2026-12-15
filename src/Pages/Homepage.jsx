@@ -4,8 +4,8 @@ import CardList from "../Components/CardsList";
 import CategoryCard from "../Components/CategoryCard";
 import AddItemForm from "../Components/AddItemForm";
 import { gql, useMutation } from '@apollo/client';
-import { Button, Typography, Fab, Box } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Fab } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 import { motion } from 'framer-motion';
 import confetti from "canvas-confetti";
 import FlyingCard from "../Animations/FlyingCard";
@@ -37,12 +37,13 @@ function Homepage({ profile, refetch, readOnly = false }) {
   const presents = profile.gifts;
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(false);
   const [flyCard, setFlyCard] = useState(null); // { from, to, category, id }
   const [editingItem, setEditingItem] = useState(null);
   const [deletePresent] = useMutation(DELETE_PRESENT);
   const [highlightGiftId, setHighlightGiftId] = useState(null);
-  const [showWheel, setShowWheel] = useState(true);
+  const [search, setSearch] = useState("");
+  const [visibility, setVisibility] = useState("all");
+  const [order, setOrder] = useState("default");
 
   const categoryRefs = useRef(Object.create(null));
 
@@ -51,7 +52,6 @@ function Homepage({ profile, refetch, readOnly = false }) {
     const key = 'seenWelcome:' + profile.user_id;
     const seenWelcome = localStorage.getItem(key);
     if (!seenWelcome) {
-      setShowWelcome(true);
       localStorage.setItem(key, 'true');
       confetti({
         particleCount: 150,
@@ -62,6 +62,29 @@ function Homepage({ profile, refetch, readOnly = false }) {
   }, [profile.user_id, readOnly]);
 
   const groupedPresents = groupByCategory(presents);
+  const query = search.trim().toLowerCase();
+  const filtering = query || visibility !== "all" || order !== "default";
+  const results = presents.filter(gift =>
+    (selectedCategory === null || gift.category === selectedCategory) &&
+    (visibility === "all" || Boolean(gift.is_public) === (visibility === "public")) &&
+    [gift.name, gift.category, gift.description].some(value => value?.toLowerCase().includes(query))
+  );
+  if (order !== "default") {
+    const price = gift => parseFloat(String(gift.price).replace(/[^0-9.]/g, ""));
+    results.sort((a, b) => {
+      const x = price(a), y = price(b);
+      if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) - Number.isNaN(y);
+      return order === "low" ? x - y : y - x;
+    });
+  }
+
+  function reset() {
+    setSearch("");
+    setVisibility("all");
+    setOrder("default");
+    setHighlightGiftId(null);
+  }
+
   const handleDelete = async (item) => {
     const confirmDelete = window.confirm(`Are you sure you want to delete "${item.name}"?`);
     if (!confirmDelete) return;
@@ -77,7 +100,7 @@ function Homepage({ profile, refetch, readOnly = false }) {
   };
 
   const goToGift = (gift) => {
-    setShowWheel(false);
+    reset();
     setSelectedCategory(gift.category);
     setHighlightGiftId(gift.id);
   };
@@ -85,7 +108,6 @@ function Homepage({ profile, refetch, readOnly = false }) {
 
   return (
     <div>
-      {/* <div className="sparkle-background" /> */}
       {!readOnly && showForm && (
         <AddItemForm
           onClose={() => {
@@ -100,161 +122,48 @@ function Homepage({ profile, refetch, readOnly = false }) {
           setFlyCard={setFlyCard}
         />
       )}
-      {showWelcome && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1 }}
-          style={{ textAlign: 'center', marginBottom: '20px' }}
-        >
-          <Typography variant="h4" color="primary" fontWeight="bold">
-            Hi {profile.display_name} 👋
-          </Typography>
-          <Typography variant="subtitle1" color="textSecondary">
-            Ready to make someone smile today?
-          </Typography>
-        </motion.div>
-      )}
-
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.6 }}
-      >
-        <Typography variant="h3" align="center" sx={{ fontWeight: 'bold', color: 'purple' }}>
-          🎁 Gifts for {profile.display_name}
-        </Typography>
-        <Typography variant="subtitle1" align="center" color="text.secondary" gutterBottom>
-          {readOnly ? (presents.length ? 'Choose a category or spin for inspiration' : 'No public gifts yet') :
-            (presents.length ? 'Your magical wish list space ✨' : 'Tap + to add your first gift')}
-        </Typography>
-      </motion.div>
-      {!selectedCategory ? (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: '11px',
-            maxWidth: '1000px',
-            margin: '20px auto',
-            padding: '0 20px',
-          }}
-        >
-          {groupedPresents.map(([category, items]) => (
-            <CategoryCard
-              key={category}
-              ref={(el) => categoryRefs.current[category] = el}
-              category={category}
-              itemCount={items.length}
-              onClick={() => {
-                setSelectedCategory(category);
-                setHighlightGiftId(null);
-                setShowWheel(false);
-              }}
-            />
-          ))}
-        </div>
-
-      ) : (
-        <div>
-          <Typography
-            variant="h4"
-            align="center"
-            sx={{
-              fontWeight: 'bold',
-              color: '#5e35b1',
-              mt: 4,
-              mb: 2,
-              textShadow: '0 1px 4px rgba(94, 53, 177, 0.3)',
-              letterSpacing: '0.5px',
-            }}
-          >
-            ✨ {selectedCategory} ✨
-          </Typography>
-          <Button
-            startIcon={<ArrowBackIcon />}
-            onClick={() => {
-              setSelectedCategory(null);
-              setShowWheel(true);
-              setHighlightGiftId(null); // optional cleanup
-            }}
-            sx={{
-              margin: '20px',
-              padding: '8px 20px',
-              borderRadius: '30px',
-              fontWeight: 'bold',
-              textTransform: 'none',
-              background: 'linear-gradient(90deg, #ff8a9d, #ffb1e6)',
-              color: 'white',
-              boxShadow: '0 4px 14px rgba(255, 105, 180, 0.4)',
-              '&:hover': {
-                background: 'linear-gradient(90deg, #ff6f91, #ffa3d7)',
-              }
-            }}
-          >
-            Back to Categories
-          </Button>
-
-
-          {(() => {
-            const selectedGroup = groupedPresents.find(([category]) => category === selectedCategory);
-            const selectedItems = selectedGroup ? selectedGroup[1] : [];
-
-            return selectedItems.length > 0 ? (
-              <CardList items={selectedItems} onDelete={readOnly ? undefined : handleDelete} onEdit={readOnly ? undefined : (item) => {
-                setEditingItem(item);
-                setShowForm(true);
-              }} highlightGiftId={highlightGiftId} />
-            ) : readOnly ? null : (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-              >
-                <Box
-                  sx={{
-                    textAlign: 'center',
-                    py: 6,
-                    px: 2,
-                    borderRadius: '16px',
-                    background: 'linear-gradient(135deg, #fff8fb, #f2f7ff)',
-                    maxWidth: 500,
-                    margin: 'auto',
-                    boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
-                  }}
-                >
-                  <Typography variant="h5" fontWeight="bold" gutterBottom color="secondary">
-                    🪄 This category is empty...
-                  </Typography>
-                  <Typography variant="body1" color="text.secondary" gutterBottom>
-                    Why not add something magical? ✨
-                  </Typography>
-                  <Button
-                    variant="contained"
-                    sx={{
-                      mt: 2,
-                      borderRadius: '999px',
-                      backgroundColor: '#f06292',
-                      textTransform: 'none',
-                      px: 4,
-                      py: 1,
-                      fontWeight: 'bold',
-                      '&:hover': {
-                        backgroundColor: '#ec407a',
-                      },
-                    }}
-                    onClick={() => setShowForm(true)}
-                  >
-                    + Add a Gift
-                  </Button>
-                </Box>
-              </motion.div>
-            );
-          })()}
-
-        </div>
-      )}
+      <section className="wishlist">
+        <h1>🎁 Gifts for {profile.display_name}</h1>
+        {presents.length > 0 && <div className="filters">
+          <label><SearchIcon aria-hidden="true" />
+            <input type="search" aria-label="Search gifts" placeholder="Search gifts or categories"
+              value={search} onChange={e => setSearch(e.target.value)} />
+          </label>
+          {!readOnly && <select aria-label="Visibility" value={visibility} onChange={e => setVisibility(e.target.value)}>
+            <option value="all">All gifts</option>
+            <option value="public">Public</option>
+            <option value="private">Private</option>
+          </select>}
+          <select aria-label="Sort by price" value={order} onChange={e => setOrder(e.target.value)}>
+            <option value="default">Sort by price</option>
+            <option value="low">Low to high</option>
+            <option value="high">High to low</option>
+          </select>
+        </div>}
+        {selectedCategory === null && !filtering ? (
+          <div className="categories">
+            {groupedPresents.map(([category, items]) => (
+              <CategoryCard key={category} ref={el => { categoryRefs.current[category] = el; }}
+                category={category} items={items} onClick={() => setSelectedCategory(category)} />
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="result-bar">
+              <button onClick={() => { reset(); setSelectedCategory(null); }}>← Categories</button>
+              <strong aria-live="polite">{selectedCategory || "Results"} · {results.length}</strong>
+              {filtering && <button onClick={reset}>Clear filters</button>}
+            </div>
+            {results.length > 0 ? (
+              <CardList items={results} onDelete={readOnly ? undefined : handleDelete}
+                onEdit={readOnly ? undefined : item => { setEditingItem(item); setShowForm(true); }}
+                highlightGiftId={highlightGiftId} />
+            ) : <p>{filtering ? "No matches. Try a different search or clear your filters." : "This category is empty."}</p>}
+          </>
+        )}
+        {!presents.length && (readOnly ? <p>No public gifts yet</p> :
+          <button className="primary" onClick={() => setShowForm(true)}>Add your first gift</button>)}
+      </section>
       {!readOnly && <motion.div
         animate={{
           scale: [1, 1.1, 1], // pulse only, no boxShadow here
@@ -287,7 +196,7 @@ function Homepage({ profile, refetch, readOnly = false }) {
         </Fab>
       </motion.div>}
       <FlyingCard flyCard={flyCard} onComplete={() => setFlyCard(null)} />
-      {showWheel && presents.length > 0 && (
+      {selectedCategory === null && !filtering && presents.length > 0 && (
         <GiftSpinner presents={presents} goToGift={goToGift} />
       )}
 

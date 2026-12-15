@@ -7,7 +7,7 @@ const containerVariants = {
   show: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1,
+      staggerChildren: 0.015,
     },
   },
 };
@@ -23,24 +23,12 @@ const CardList = ({ items, onEdit, onDelete, highlightGiftId }) => {
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        gap: '35px',
-        padding: '20px',
-        maxWidth: '1000px',
-        margin: '0 auto',
-      }}
+      className="gift-grid"
     >
       {items.map((item) => (
         <motion.div
           key={item.id}
           variants={itemVariants}
-          style={{
-            flex: '0 1 220px',
-            maxWidth: '220px',
-          }}
         >
           <Card
             item={item}

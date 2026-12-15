@@ -28,8 +28,8 @@ test("shows the linked profile and count", async () => {
   show([profile]);
   expect(await screen.findByText(/@ana.*2 gifts/)).toBeInTheDocument();
   fireEvent.click(screen.getByText("Books"));
-  expect(screen.getByText("Private")).toBeInTheDocument();
-  expect(screen.getByText("Public")).toBeInTheDocument();
+  expect(screen.getByText("Private", { selector: ".visibility" })).toBeInTheDocument();
+  expect(screen.getByText("Public", { selector: ".visibility" })).toBeInTheDocument();
   fireEvent.click(screen.getAllByLabelText("Edit gift")[0]);
   expect(screen.getByLabelText("Show on my public profile")).toBeChecked();
 });
@@ -171,4 +171,18 @@ test("updates the share link when the username changes", async () => {
   expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");
   fireEvent.click(screen.getByText("Copy link"));
   expect(await screen.findByText(window.location.origin + "/u/flora")).toBeInTheDocument();
+});
+
+test("combines search, visibility and price order and restores categories", async () => {
+  show([{ ...profile, gifts: profile.gifts.map((gift, i) => ({ ...gift, price: i ? "8" : "120" })) }]);
+  fireEvent.change(await screen.findByLabelText("Search gifts"), { target: { value: "FICTION" } });
+  fireEvent.change(screen.getByLabelText("Sort by price"), { target: { value: "low" } });
+  expect(screen.getAllByText(/^Book [12]$/)[0]).toHaveTextContent("Book 2");
+  fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "private" } });
+  expect(screen.queryByText("Book 1")).toBeNull();
+  expect(screen.getByText("Book 2")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Search gifts"), { target: { value: "absent" } });
+  expect(screen.getByText(/No matches/)).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Clear filters"));
+  expect(screen.getByText("2 items")).toBeInTheDocument();
 });
