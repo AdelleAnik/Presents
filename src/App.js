@@ -4,6 +4,15 @@ import { SignedIn, SignedOut, SignIn, SignUp, UserButton } from "@clerk/clerk-re
 import PublicProfilePage from "./Pages/PublicProfilePage";
 import DashboardPage from "./Pages/DashboardPage";
 
+function AuthPage({ children }) {
+  return (
+    <main className="auth-page">
+      <Link className="auth-brand" to="/"><span aria-hidden="true">🎁</span> Presents</Link>
+      {children}
+    </main>
+  );
+}
+
 function Home() {
   return (
     <main className="shell">
@@ -28,8 +37,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route index element={<Home />} />
-        <Route path="/sign-in/*" element={<SignIn signUpUrl="/sign-up" fallbackRedirectUrl="/dashboard" routing="path" path="/sign-in" />} />
-        <Route path="/sign-up/*" element={<SignUp fallbackRedirectUrl="/dashboard" signInUrl="/sign-in" routing="path" path="/sign-up" />} />
+        <Route path="/sign-in/*" element={<AuthPage><SignIn signUpUrl="/sign-up" fallbackRedirectUrl="/dashboard" routing="path" path="/sign-in" /></AuthPage>} />
+        <Route path="/sign-up/*" element={<AuthPage><SignUp fallbackRedirectUrl="/dashboard" signInUrl="/sign-in" routing="path" path="/sign-up" /></AuthPage>} />
         <Route path="/u/:username" element={<PublicProfilePage />} />
         <Route path="/dashboard" element={
           <>

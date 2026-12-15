@@ -1,3 +1,4 @@
+import { appearance, localization } from './clerkTheme';
 import React, { useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -31,7 +32,7 @@ function SessionApollo({ getToken, isSignedIn, children }) {
 
 const root = createRoot(document.getElementById('root'));
 root.render(
-  <ClerkProvider publishableKey={clerkPubKey}>
+  <ClerkProvider publishableKey={clerkPubKey} appearance={appearance} localization={localization}>
     <ApolloWithAuth>
       <App />
     </ApolloWithAuth>

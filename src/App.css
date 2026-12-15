@@ -17,4 +17,30 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #35213f; min-height
 .primary { background: #762580; color: white; padding: 15px 26px; }
 .editor { max-width: 380px; display: grid; gap: 14px; text-align: left; background: white; margin: 20px auto; padding: 22px; border-radius: 20px; }
 .editor input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; display: block; margin-top: 5px; border: 1px solid #cda8db; border-radius: 10px; }
-.cl-rootBox:has(.cl-signIn-root), .cl-rootBox:has(.cl-signUp-root) { margin: 5vh auto; }
+
+.auth-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 440px);
+  place-content: center;
+  gap: 22px;
+  padding: 32px 16px;
+}
+.auth-brand {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.85rem;
+  letter-spacing: -.05em;
+  font-weight: 850;
+  text-decoration: none;
+  color: #682070;
+}
+.hero h1 { text-wrap: balance; }
+@media (max-height: 650px) {
+  .auth-page { padding-block: 16px; gap: 12px; }
+  .auth-brand { font-size: 1.4rem; }
+}
