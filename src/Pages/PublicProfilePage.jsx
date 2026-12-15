@@ -1,4 +1,5 @@
 import Homepage from "./Homepage";
+import ListLoader from "../Components/ListLoader";
 import { Link, useParams } from "react-router-dom";
 import { gql, useQuery } from "@apollo/client";
 
@@ -30,7 +31,7 @@ export default function PublicProfilePage() {
     variables: { username: normalized },
   });
 
-  if (loading) return <div style={{ padding: 24 }}>Loading…</div>;
+  if (loading) return <ListLoader>Loading wish list…</ListLoader>;
   if (error) return <div style={{ padding: 24, color: "red" }}>Could not load this public profile. Please try again.</div>;
 
   const user = data?.users?.[0];

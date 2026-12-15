@@ -4,6 +4,7 @@ import { gql, useMutation, useQuery } from "@apollo/client";
 import { UserButton } from "@clerk/clerk-react";
 import { Link } from "react-router-dom";
 import ProfileTools from "../Components/ProfileTools";
+import ListLoader from "../Components/ListLoader";
 
 export const MY_DASHBOARD = gql`
   query MyDashboard {
@@ -47,7 +48,7 @@ function FirstLogin({ refetch }) {
     provision().catch(() => setFailed(true));
   }, [create, refetch]);
   return failed ? <p role="alert">Could not create your profile. Check the account permissions and reload to retry.</p>
-    : <p role="status">Creating your wish list…</p>;
+    : <ListLoader>Creating your wish list…</ListLoader>;
 }
 
 export default function DashboardPage() {
@@ -62,7 +63,7 @@ export default function DashboardPage() {
         <Link className="brand" to="/">Presents</Link>
         <UserButton />
       </header>
-      {loading ? <p role="status">Loading your profile...</p> : error ? (
+      {loading ? <ListLoader>Loading your wish list…</ListLoader> : error ? (
         <p role="alert">Could not load your profile from Hasura. {error.graphQLErrors?.[0]?.extensions?.code || "Check your session and connection."} {error.graphQLErrors?.[0]?.extensions?.hint}</p>
       ) : data?.users?.length === 0 ? (
         <FirstLogin refetch={refetch} />
