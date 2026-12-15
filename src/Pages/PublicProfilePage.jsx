@@ -1,4 +1,5 @@
-import { useParams } from "react-router-dom";
+import Homepage from "./Homepage";
+import { Link, useParams } from "react-router-dom";
 import { gql, useQuery } from "@apollo/client";
 
 const PUBLIC_PROFILE = gql`
@@ -23,65 +24,29 @@ const PUBLIC_PROFILE = gql`
 export default function PublicProfilePage() {
   const { username = "" } = useParams();
   const normalized = username.replace(/^:/, "");
-  const ilikeValue = normalized;
   const { data, loading, error } = useQuery(PUBLIC_PROFILE, {
     context: { publicProfile: true },
     fetchPolicy: "no-cache",
-    variables: { username: ilikeValue },
+    variables: { username: normalized },
   });
 
   if (loading) return <div style={{ padding: 24 }}>Loading…</div>;
-  if (error) return <div style={{ padding: 24, color: "red" }}>{error.message}</div>;
+  if (error) return <div style={{ padding: 24, color: "red" }}>Could not load this public profile. Please try again.</div>;
 
   const user = data?.users?.[0];
   if (!user) return <div style={{ padding: 24 }}>No user “{normalized}”.</div>;
 
   return (
-    <main style={{ maxWidth: 800, margin: "0 auto", padding: 24 }}>
-      <header style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 24 }}>
-        {user.avatar_url && (
-          <img
-            src={user.avatar_url}
-            alt={`${user.username} avatar`}
-            style={{ width: 64, height: 64, borderRadius: "50%" }}
-          />
-        )}
-        <div>
-          <h1>@{user.username}</h1>
-          <p style={{ opacity: 0.7 }}>{user.display_name}</p>
-        </div>
+    <main className="shell">
+      <header className="topbar">
+        <Link className="brand" to="/">Presents</Link>
+        <Link to="/dashboard">My list</Link>
       </header>
-
-      {user.gifts.length === 0 ? (
-        <div>This user hasn’t published any gifts yet.</div>
-      ) : (
-        <ul style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))", gap: 16 }}>
-          {user.gifts.map((g) => (
-            <li key={g.id} style={{ border: "1px solid #eee", borderRadius: 12, padding: 16 }}>
-              <div style={{ fontWeight: 600 }}>{g.name}</div>
-              {g.image_url && (
-                <img
-                  src={g.image_url}
-                  alt={g.name}
-                  style={{ borderRadius: 8, marginTop: 8, maxWidth: "100%" }}
-                />
-              )}
-              <p>CAD$ {g.price}</p>
-              {g.description && <p style={{ fontSize: 14, marginTop: 8 }}>{g.description}</p>}
-              {/^https?:\/\//i.test(g.url) && (
-                <a
-                  href={g.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ fontSize: 14, marginTop: 8, display: "inline-block" }}
-                >
-                  Open link
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="tools">
+        {user.avatar_url && <img className="avatar" src={user.avatar_url} referrerPolicy="no-referrer" alt="" />}
+        <p>@{user.username} · {user.gifts.length} public gifts</p>
+      </div>
+      <Homepage key={user.username} profile={user} readOnly />
     </main>
   );
 }

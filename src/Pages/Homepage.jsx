@@ -33,7 +33,7 @@ function groupByCategory(items) {
   );
 }
 
-function Homepage({ profile, refetch }) {
+function Homepage({ profile, refetch, readOnly = false }) {
   const presents = profile.gifts;
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -47,6 +47,7 @@ function Homepage({ profile, refetch }) {
   const categoryRefs = useRef(Object.create(null));
 
   useEffect(() => {
+    if (readOnly) return;
     const key = 'seenWelcome:' + profile.user_id;
     const seenWelcome = localStorage.getItem(key);
     if (!seenWelcome) {
@@ -58,7 +59,7 @@ function Homepage({ profile, refetch }) {
         origin: { y: 0.3 }
       });
     }
-  }, [profile.user_id]);
+  }, [profile.user_id, readOnly]);
 
   const groupedPresents = groupByCategory(presents);
   const handleDelete = async (item) => {
@@ -85,7 +86,7 @@ function Homepage({ profile, refetch }) {
   return (
     <div>
       {/* <div className="sparkle-background" /> */}
-      {showForm && (
+      {!readOnly && showForm && (
         <AddItemForm
           onClose={() => {
             setShowForm(false);
@@ -124,7 +125,8 @@ function Homepage({ profile, refetch }) {
           🎁 Gifts for {profile.display_name}
         </Typography>
         <Typography variant="subtitle1" align="center" color="text.secondary" gutterBottom>
-          {presents.length ? 'Your magical wish list space ✨' : 'Tap + to add your first gift'}
+          {readOnly ? (presents.length ? 'Choose a category or spin for inspiration' : 'No public gifts yet') :
+            (presents.length ? 'Your magical wish list space ✨' : 'Tap + to add your first gift')}
         </Typography>
       </motion.div>
       {!selectedCategory ? (
@@ -200,11 +202,11 @@ function Homepage({ profile, refetch }) {
             const selectedItems = selectedGroup ? selectedGroup[1] : [];
 
             return selectedItems.length > 0 ? (
-              <CardList items={selectedItems} onDelete={(item) => handleDelete(item)} onEdit={(item) => {
+              <CardList items={selectedItems} onDelete={readOnly ? undefined : handleDelete} onEdit={readOnly ? undefined : (item) => {
                 setEditingItem(item);
                 setShowForm(true);
               }} highlightGiftId={highlightGiftId} />
-            ) : (
+            ) : readOnly ? null : (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -253,7 +255,7 @@ function Homepage({ profile, refetch }) {
 
         </div>
       )}
-      <motion.div
+      {!readOnly && <motion.div
         animate={{
           scale: [1, 1.1, 1], // pulse only, no boxShadow here
         }}
@@ -283,7 +285,7 @@ function Homepage({ profile, refetch }) {
         >
           +
         </Fab>
-      </motion.div>
+      </motion.div>}
       <FlyingCard flyCard={flyCard} onComplete={() => setFlyCard(null)} />
       {showWheel && presents.length > 0 && (
         <GiftSpinner presents={presents} goToGift={goToGift} />

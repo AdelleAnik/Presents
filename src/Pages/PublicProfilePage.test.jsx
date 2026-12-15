@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { MockedProvider } from '@apollo/client/testing';
 import { gql } from '@apollo/client';
@@ -32,6 +32,10 @@ test('shows public gifts returned by the owner relationship', async () => {
       </MemoryRouter>
     </MockedProvider>
   );
-  expect(await screen.findByText('Livro')).toBeInTheDocument();
+  fireEvent.click(await screen.findByText('Livros'));
+  expect(screen.queryByLabelText('Edit gift')).toBeNull();
+  expect(screen.queryByLabelText('Delete gift')).toBeNull();
+  expect(screen.queryByLabelText('Add gift')).toBeNull();
+  expect(screen.getByText('Livro')).toBeInTheDocument();
   expect(screen.getByText('Capa dura')).toBeInTheDocument();
 });

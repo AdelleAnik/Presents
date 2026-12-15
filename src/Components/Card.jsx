@@ -18,6 +18,7 @@ function Card({ item, onEdit, onDelete, cardRef, highlight }) {
           <Typography>{item.description}</Typography>
         </div>
       </a>
+      {onEdit && onDelete && <>
       <span className="visibility">{item.is_public ? 'Public' : 'Private'}</span>
       <div className="card-actions">
         <Tooltip title="Edit Gift">
@@ -27,6 +28,7 @@ function Card({ item, onEdit, onDelete, cardRef, highlight }) {
           <button aria-label="Delete gift" onClick={() => onDelete(item)}>🗑️</button>
         </Tooltip>
       </div>
+      </>}
     </div>
   );
 }

@@ -4,14 +4,15 @@ import { MemoryRouter } from "react-router-dom";
 import { gql } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
-import DashboardPage, { MY_DASHBOARD } from "./DashboardPage";
+import { UPDATE_PROFILE } from "../Components/ProfileTools";
+import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
 jest.mock("@clerk/clerk-react", () => ({ UserButton: () => null }));
 
 jest.mock("canvas-confetti", () => jest.fn());
 jest.mock("../Animations/GiftSpinner", () => () => null);
 
-const profile = { user_id: 7, username: "ana", display_name: "Ana", gifts: [1, 2].map(id => ({
+const profile = { user_id: 7, username: "ana", avatar_url: null, display_name: "Ana", gifts: [1, 2].map(id => ({
   id, category: "Books", name: "Book " + id, price: "20", description: "Fiction",
   image_url: "", url: "https://example.com", is_public: id === 1,
 })) };
@@ -106,4 +107,68 @@ test("keeps the draft and reports a rejected insert without exposing server data
   expect(screen.getByRole("alert")).not.toHaveTextContent("private details");
   expect(screen.getByDisplayValue("Cream")).toBeInTheDocument();
   expect(refetch).not.toHaveBeenCalled();
+});
+
+const dashboardResult = users => ({
+  request: { query: MY_DASHBOARD },
+  result: { data: { users } },
+});
+
+test("a new session gets a fresh empty list after automatic provisioning", async () => {
+  const original = Object.getOwnPropertyDescriptor(window, "crypto");
+  Object.defineProperty(window, "crypto", { configurable: true, value: require("crypto").webcrypto });
+  const view = (key, mocks) => (
+    <MockedProvider key={key} mocks={mocks} addTypename={false}>
+      <MemoryRouter><DashboardPage /></MemoryRouter>
+    </MockedProvider>
+  );
+  const insert = jest.fn(() => ({ data: { insert_users: { affected_rows: 1 } } }));
+  try {
+    const { rerender } = render(view("first", [dashboardResult([profile])]));
+    expect(await screen.findByText("Books")).toBeInTheDocument();
+    rerender(view("second", [
+      dashboardResult([]),
+      { request: { query: CREATE_PROFILE }, variableMatcher: vars => /^wish-[a-f0-9]{16}$/.test(vars.username), result: insert },
+      dashboardResult([{ ...profile, user_id: 8, username: "second", display_name: "Gift lover", gifts: [] }]),
+    ]));
+    expect(await screen.findByText(/@second/)).toBeInTheDocument();
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Books")).toBeNull();
+    expect(screen.queryByText(/@ana/)).toBeNull();
+  } finally {
+    if (original) Object.defineProperty(window, "crypto", original);
+    else delete window.crypto;
+  }
+});
+
+test("keeps the profile editor open after a username collision", async () => {
+  const changes = { username: "taken", display_name: "Ana", avatar_url: null };
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([profile]),
+    { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
+      result: { errors: [{ message: "duplicate", extensions: { code: "constraint-violation" } }] } },
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Taken" } });
+  fireEvent.click(screen.getByText("Save profile"));
+  expect(await screen.findByText(/username is taken/)).toBeInTheDocument();
+  expect(screen.getByDisplayValue("Taken")).toBeInTheDocument();
+});
+
+test("updates the share link when the username changes", async () => {
+  const changes = { username: "flora", display_name: "Ana", avatar_url: "https://example.com/avatar.jpg" };
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([profile]),
+    { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
+      result: { data: { update_users: { affected_rows: 1 } } } },
+    dashboardResult([{ ...profile, ...changes }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "flora" } });
+  fireEvent.change(screen.getByLabelText("Photo URL"), { target: { value: changes.avatar_url } });
+  fireEvent.click(screen.getByText("Save profile"));
+  await screen.findByText(/@flora/);
+  expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");
+  fireEvent.click(screen.getByText("Copy link"));
+  expect(await screen.findByText(window.location.origin + "/u/flora")).toBeInTheDocument();
 });
