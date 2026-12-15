@@ -7,7 +7,7 @@ import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { UPDATE_PROFILE } from "../Components/ProfileTools";
 import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
-jest.mock("@clerk/clerk-react", () => ({ UserButton: () => null }));
+jest.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useAuth: () => ({}) }));
 
 jest.mock("canvas-confetti", () => jest.fn());
 jest.mock("../Animations/GiftSpinner", () => () => null);

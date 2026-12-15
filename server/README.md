@@ -13,7 +13,8 @@ currencies leave the price blank. The user chooses the category and confirms sav
 Run `node --test server/product.test.js` for the parser tests and
 `npm test -- --watchAll=false` for the UI tests.
 
-A static production build does not include the endpoint. To deploy, run the
-server module behind a same-origin authenticated API with request limits, a
-production origin check and restricted outbound access. The local middleware
-only accepts localhost or 127.0.0.1 origins. Do not expose the development server.
+Netlify deploys netlify/functions/product.mjs at /api/product. Set
+REACT_APP_CLERK_PUBLISHABLE_KEY in both Builds and Functions, and
+REACT_APP_HASURA_URL in Builds. Use a production Clerk instance. Verify
+the Hasura issuer, JWT template, OAuth settings and existing profile mappings
+before switching traffic. The function checks the session token and origin.

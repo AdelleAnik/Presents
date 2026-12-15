@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ProductLink from './ProductLink';
 
+jest.mock('@clerk/clerk-react', () => ({ useAuth: () => ({}) }));
+
 function Form() {
   const [data, setData] = useState({ name: '', url: '', price: '', image_url: '' });
   return <>

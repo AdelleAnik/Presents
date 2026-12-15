@@ -1,3 +1,4 @@
+import { useAuth } from '@clerk/clerk-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, TextField, Typography } from '@mui/material';
 import GiftImage from './GiftImage';
@@ -5,6 +6,7 @@ import GiftImage from './GiftImage';
 const keys = ['name', 'price', 'image_url'];
 
 export default function ProductLink({ formData, setFormData, saving }) {
+  const { getToken } = useAuth();
   const controller = useRef(null);
   const imported = useRef({});
   const [busy, setBusy] = useState(false);
@@ -42,9 +44,15 @@ export default function ProductLink({ formData, setFormData, saving }) {
     setBusy(true);
     const timeout = setTimeout(() => request.abort(), 15000);
     try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (process.env.NODE_ENV === 'production') {
+        const token = await getToken();
+        if (!token) throw new Error('Session required');
+        headers.Authorization = 'Bearer ' + token;
+      }
       const response = await fetch('/api/product', {
         method: 'POST', credentials: 'omit', signal: request.signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers, redirect: 'error',
         body: JSON.stringify({ url }),
       });
       if (!response.ok) throw new Error();

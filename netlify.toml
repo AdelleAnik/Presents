@@ -1,0 +1,17 @@
+[build]
+  command = "node server/check-env.cjs && npm run build"
+  publish = "build"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+  GENERATE_SOURCEMAP = "false"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["cheerio"]
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
