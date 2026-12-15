@@ -9,10 +9,22 @@ const clerkPubKey = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY;
 if (!clerkPubKey) throw new Error('Missing Publishable Key');
 
 function ApolloWithAuth({ children }) {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn, sessionId } = useAuth();
 
-  // Recreate the client only if getToken reference changes
-  const client = useMemo(() => createApolloClient({ getToken }), [getToken]);
+  if (!isLoaded) return null;
+  return (
+    <SessionApollo key={sessionId || "anonymous"} getToken={getToken} isSignedIn={isSignedIn}>
+      {children}
+    </SessionApollo>
+  );
+}
+
+function SessionApollo({ getToken, isSignedIn, children }) {
+  const client = useMemo(
+    () => createApolloClient({ getToken, isSignedIn }),
+    [getToken, isSignedIn]
+  );
+
 
   return <ApolloProvider client={client}>{children}</ApolloProvider>;
 }

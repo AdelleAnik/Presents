@@ -1,0 +1,37 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MockedProvider } from '@apollo/client/testing';
+import { gql } from '@apollo/client';
+import PublicProfilePage from './PublicProfilePage';
+
+test('shows public gifts returned by the owner relationship', async () => {
+  const mock = {
+    request: {
+      query: gql`query PublicProfile($username: String!) {
+        users(where: {username: {_eq: $username}}, limit: 1) {
+          username display_name avatar_url
+          gifts: owner(where: {is_public: {_eq: true}}, order_by: {created_at: desc}) {
+            id name price description category url image_url
+          }
+        }
+      }`,
+      variables: { username: 'ana' },
+    },
+    result: { data: { users: [{
+      username: 'ana', display_name: 'Ana', avatar_url: null,
+      gifts: [{ id: 1, name: 'Livro', description: 'Capa dura', price: '20',
+        category: 'Livros', url: '', image_url: null }],
+    }] } },
+  };
+  render(
+    <MockedProvider mocks={[mock]} addTypename={false}>
+      <MemoryRouter initialEntries={['/u/ana']}>
+        <Routes>
+          <Route path="/u/:username" element={<PublicProfilePage />} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+  expect(await screen.findByText('Livro')).toBeInTheDocument();
+  expect(screen.getByText('Capa dura')).toBeInTheDocument();
+});

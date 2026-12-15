@@ -7,7 +7,7 @@ const PUBLIC_PROFILE = gql`
       username
       display_name
       avatar_url
-      giftsCheck(where: {is_public: {_eq: true}}, order_by: {created_at: desc}) {
+      gifts: owner(where: {is_public: {_eq: true}}, order_by: {created_at: desc}) {
         id
         name
         price
@@ -56,15 +56,15 @@ export default function PublicProfilePage() {
         <ul style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))", gap: 16 }}>
           {user.gifts.map((g) => (
             <li key={g.id} style={{ border: "1px solid #eee", borderRadius: 12, padding: 16 }}>
-              <div style={{ fontWeight: 600 }}>{g.title}</div>
+              <div style={{ fontWeight: 600 }}>{g.name}</div>
               {g.image_url && (
                 <img
                   src={g.image_url}
-                  alt={g.title}
+                  alt={g.name}
                   style={{ borderRadius: 8, marginTop: 8, maxWidth: "100%" }}
                 />
               )}
-              {g.notes && <p style={{ fontSize: 14, marginTop: 8 }}>{g.notes}</p>}
+              {g.description && <p style={{ fontSize: 14, marginTop: 8 }}>{g.description}</p>}
               {g.url && (
                 <a
                   href={g.url}

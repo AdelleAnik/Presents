@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { gql, useMutation, useQuery } from '@apollo/client';
+import { gql, useApolloClient, useMutation, useQuery } from '@apollo/client';
 import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { motion } from 'framer-motion';
 import './AddItemForm.css';
+import { addOwnedPresent } from '../utils/addOwnedPresent';
 
 
 const GET_CATEGORIES = gql`
@@ -16,6 +17,7 @@ const GET_CATEGORIES = gql`
 
 const ADD_PRESENT = gql`
   mutation AddPresent(
+    $owner_id: Int!
     $name: String
     $image_url: String
     $description: String
@@ -25,6 +27,7 @@ const ADD_PRESENT = gql`
   ) {
     insert_presents(
       objects: {
+        owner_id: $owner_id
         name: $name
         image_url: $image_url
         description: $description
@@ -74,6 +77,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
     url: initialData?.url || '',
   });
 
+  const client = useApolloClient();
   const [addPresent] = useMutation(ADD_PRESENT);
   const [updatePresent] = useMutation(UPDATE_PRESENT);
   const [deletePresents] = useMutation(DELETE_PRESENTS_BY_CATEGORY);
@@ -148,7 +152,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
         return; // Skip flying animation for edit
       }
 
-      await addPresent({ variables: { ...formData } });
+      await addOwnedPresent(client, addPresent, formData);
 
       const button = document.querySelector('button[type="submit"]');
       const rect = button.getBoundingClientRect();
@@ -169,6 +173,7 @@ function AddItemForm({ onClose, onSuccess, setFlyCard, categoryRefs, initialData
       onClose();
     } catch (error) {
       console.error('Error submitting item:', error);
+      alert('Could not save this gift. Check your account and permissions.');
     }
   };
 
