@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import ProductLink from './ProductLink';
 
-jest.mock('@clerk/clerk-react', () => ({ useAuth: () => ({}) }));
+vi.mock('@clerk/clerk-react', () => ({ useAuth: () => ({}) }));
 
 function Form() {
   const [data, setData] = useState({ name: '', url: '', price: '', image_url: '' });
@@ -18,7 +18,7 @@ function paste() {
   fireEvent.paste(screen.getByLabelText('Product link'), { clipboardData: { getData: () => 'https://example.com/p' } });
 }
 test('paste fills the product and changing the link keeps manual edits', async () => {
-  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({
+  global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({
     name: 'Serum', price: '24.99', image_url: 'https://example.com/p.jpg',
   }) });
   render(<Form />);
@@ -31,7 +31,7 @@ test('paste fills the product and changing the link keeps manual edits', async (
   expect(screen.queryByText('24.99')).toBeNull();
 });
 test('store errors leave the link editable', async () => {
-  global.fetch = jest.fn().mockResolvedValue({ ok: false });
+  global.fetch = vi.fn().mockResolvedValue({ ok: false });
   render(<Form />);
   paste();
   expect(await screen.findByText(/Could not read/)).toBeInTheDocument();

@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-jest.mock('@clerk/clerk-react', () => ({
+vi.mock('@clerk/clerk-react', () => ({
   SignedOut: ({ children }) => children,
+  SignIn: () => null,
+  SignUp: () => null,
+  UserButton: () => null,
   SignedIn: () => null,
 }));
 

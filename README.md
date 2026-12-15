@@ -51,10 +51,15 @@ Netlify runs the environment check, tests and builds on pushes to master.
 Check the published commit in Netlify and smoke-test the dashboard and a public
 profile. The previous deployment stays available if the build fails.
 
-Use Node 22 and npm. Copy `.env.example` to `.env`, fill in the public Clerk
+Use Node 22.13+ and npm. Copy `.env.example` to `.env`, fill in the public Clerk
 key and Hasura URL, then run `npm install` and `npm start`. Never put a Hasura
 admin secret or a Clerk secret key in the React app.
 
 The demo uses Clerk Development and shares data with the local app. Its Netlify
-production context sets `PRESENTS_PORTFOLIO=true` along with the two public
-variables. See [the importer notes](server/README.md) for deployment details.
+production and deploy-preview contexts both set `PRESENTS_PORTFOLIO=true`
+along with the two public variables. Changes made in previews affect the same
+lists. Only sign in on trusted previews. Each preview importer checks its own
+PR origin. See [the importer notes](server/README.md) for deployment details.
+
+Vite serves the app on localhost:3000 and builds to `build/`. Run `npm test`
+for Vitest watch mode or `npm run verify` for both server and UI tests.

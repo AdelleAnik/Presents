@@ -4,7 +4,7 @@ import { describeClaimsError } from './utils/describeClaimsError';
 import { setContext } from '@apollo/client/link/context';
 
 export function createApolloClient({ getToken, isSignedIn }) {
-  const uri = process.env.REACT_APP_HASURA_URL;
+  const uri = import.meta.env.REACT_APP_HASURA_URL;
   if (!uri) throw new Error('Missing REACT_APP_HASURA_URL');
 
   const auth = setContext(async (_, { headers = {}, publicProfile }) => {
@@ -17,7 +17,7 @@ export function createApolloClient({ getToken, isSignedIn }) {
   });
 
   const diagnostics = onError(({ graphQLErrors, operation }) => {
-    if (process.env.NODE_ENV !== 'development') return;
+    if (!import.meta.env.DEV) return;
     for (const error of graphQLErrors || []) {
       if (error.extensions?.code === 'jwt-invalid-claims') {
         const header = operation.getContext().headers?.Authorization;

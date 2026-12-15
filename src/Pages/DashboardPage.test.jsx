@@ -7,10 +7,10 @@ import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { UPDATE_PROFILE } from "../Components/ProfileTools";
 import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
-jest.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useAuth: () => ({}) }));
+vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useAuth: () => ({}) }));
 
-jest.mock("canvas-confetti", () => jest.fn());
-jest.mock("../Animations/GiftSpinner", () => () => null);
+vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
+vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
 
 const profile = { user_id: 7, username: "ana", avatar_url: null, display_name: "Ana", gifts: [1, 2].map(id => ({
   id, category: "Books", name: "Book " + id, price: "20", description: "Fiction",
@@ -41,7 +41,7 @@ test("does not display ambiguous results", async () => {
 });
 
 function renderList(mocks) {
-  const refetch = jest.fn().mockResolvedValue({});
+  const refetch = vi.fn().mockResolvedValue({});
   render(<MockedProvider mocks={mocks} addTypename={false}>
     <MemoryRouter><Homepage profile={profile} refetch={refetch} /></MemoryRouter>
   </MockedProvider>);
@@ -78,7 +78,7 @@ test("changes visibility without sending owner or primary key as edits", async (
 });
 
 test("deletes only the confirmed gift", async () => {
-  const confirm = jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   const refetch = renderList([{
     request: { query: DELETE_PRESENT, variables: { id: 2 } },
     result: { data: { delete_presents_by_pk: { id: 2 } } },
@@ -122,7 +122,7 @@ test("a new session gets a fresh empty list after automatic provisioning", async
       <MemoryRouter><DashboardPage /></MemoryRouter>
     </MockedProvider>
   );
-  const insert = jest.fn(() => ({ data: { insert_users: { affected_rows: 1 } } }));
+  const insert = vi.fn(() => ({ data: { insert_users: { affected_rows: 1 } } }));
   try {
     const { rerender } = render(view("first", [dashboardResult([profile])]));
     expect(await screen.findByText("Books")).toBeInTheDocument();
