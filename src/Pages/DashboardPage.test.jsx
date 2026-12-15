@@ -53,7 +53,7 @@ test("adds a private gift linked to the current profile", async () => {
   const refetch = renderList([
     { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
       result: { data: { users: [{ user_id: 7 }] } } },
-    { request: { query: ADD_PRESENT, variables: { ...fields, owner_id: 7, is_public: false } },
+    { request: { query: ADD_PRESENT, variables: { gift: { ...fields, owner_id: 7, is_public: false } } },
       result: { data: { insert_presents: { affected_rows: 1, returning: [] } } } },
   ]);
   fireEvent.click(screen.getByLabelText("Add gift"));
@@ -86,4 +86,24 @@ test("deletes only the confirmed gift", async () => {
   fireEvent.click(screen.getAllByLabelText("Delete gift")[1]);
   confirm.mockRestore();
   await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+});
+
+test("keeps the draft and reports a rejected insert without exposing server data", async () => {
+  const gift = { category: "Skincare", name: "Cream", price: "25", description: "30ml",
+    url: "https://a.co/d/example", image_url: "", owner_id: 7, is_public: false };
+  const refetch = renderList([
+    { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
+      result: { data: { users: [{ user_id: 7 }] } } },
+    { request: { query: ADD_PRESENT, variables: { gift } },
+      result: { errors: [{ message: "private details", extensions: { code: "permission-error" } }] } },
+  ]);
+  fireEvent.click(screen.getByLabelText("Add gift"));
+  for (const key of ["category", "name", "price", "description", "url"]) {
+    fireEvent.change(document.querySelector('input[name="' + key + '"]'), { target: { value: gift[key] } });
+  }
+  fireEvent.click(screen.getByText("Add"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("permission-error");
+  expect(screen.getByRole("alert")).not.toHaveTextContent("private details");
+  expect(screen.getByDisplayValue("Cream")).toBeInTheDocument();
+  expect(refetch).not.toHaveBeenCalled();
 });

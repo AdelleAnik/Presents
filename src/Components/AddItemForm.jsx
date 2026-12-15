@@ -8,38 +8,9 @@ import { addOwnedPresent } from '../utils/addOwnedPresent';
 
 
 export const ADD_PRESENT = gql`
-  mutation AddPresent(
-    $owner_id: Int!
-    $is_public: Boolean!
-    $name: String
-    $image_url: String
-    $description: String
-    $category: String
-    $price: String
-    $url: String
-  ) {
-    insert_presents(
-      objects: {
-        owner_id: $owner_id
-        is_public: $is_public
-        name: $name
-        image_url: $image_url
-        description: $description
-        category: $category
-        price: $price
-        url: $url
-      }
-    ) {
+  mutation AddPresent($gift: presents_insert_input!) {
+    insert_presents(objects: [$gift]) {
       affected_rows
-      returning {
-        id
-        name
-        category
-        price
-        description
-        image_url
-        url
-      }
     }
   }
 `;
@@ -82,7 +53,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState('');
-  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const sparkleBurst = (x, y) => {
     for (let i = 0; i < 15; i++) {
@@ -138,6 +109,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
     }
     const fields = { ...formData, is_public: isPublic };
     const button = e.currentTarget.querySelector('button[type="submit"]');
+    setSaveError('');
     setSaving(true);
     try {
       if (isEditMode) {
@@ -148,32 +120,30 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           },
         });
         if (!result.data?.update_presents_by_pk) throw new Error('Gift not updated');
-        onSuccess();
-        onClose();
-        return; // Skip flying animation for edit
+      } else {
+        const result = await addOwnedPresent(client, addPresent, fields);
+        if (result.data?.insert_presents?.affected_rows !== 1) throw new Error('Gift not added');
       }
-
-      const result = await addOwnedPresent(client, addPresent, fields);
-      if (!result.data?.insert_presents?.affected_rows) throw new Error('Gift not added');
-      const rect = button.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-
-      sparkleBurst(x, y);
-      setFormSubmitted(true);
-
-      const categoryElement = categoryRefs.current[formData.category];
-      if (categoryElement) {
-        const toRect = categoryElement.getBoundingClientRect();
-        setFlyCard({ from: rect, to: toRect, category: formData.category });
-      }
-
-      setTimeout(() => setFormSubmitted(false), 200);
-      onSuccess();
-      onClose();
     } catch (error) {
       setSaving(false);
-      alert('Could not save this gift. Check your account and permissions.');
+      const issue = error.graphQLErrors?.[0];
+      const code = issue?.extensions?.code;
+      const field = issue?.extensions?.path?.match(/\.(owner_id|is_public|category|image_url|url|name|description|price)\b/)?.[1];
+      const constraint = issue?.message?.match(/\bpresents_(pkey|owner_id_fkey|\w+_key)\b/)?.[0];
+      const detail = [code, field, constraint].filter(Boolean).join(' / ');
+      setSaveError(detail ? 'Hasura rejected the save: ' + detail :
+        error.message === 'Expected one linked profile' ? 'Could not identify your linked profile.' :
+        'Save not confirmed. Refresh your list before trying again.');
+      return;
+    }
+
+    const rect = button?.getBoundingClientRect();
+    onSuccess();
+    onClose();
+    if (!isEditMode && rect) {
+      sparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const target = categoryRefs.current[formData.category];
+      if (target) setFlyCard({ from: rect, to: target.getBoundingClientRect(), category: formData.category });
     }
   };
 
@@ -196,7 +166,6 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
       }}
     >
       <motion.form
-        key={formSubmitted ? 'submitted' : 'default'}
         onSubmit={handleSubmit}
         initial={{ scale: 1 }}
         animate={{ scale: 1.06 }}
@@ -350,7 +319,8 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                 ) : (
                   <TextField
                     fullWidth
-                    label={field.charAt(0).toUpperCase() + field.slice(1)}
+                    helperText={field === 'image_url' ? 'Optional. Use a direct image link, or leave blank.' : undefined}
+                    label={field === 'image_url' ? 'Image URL' : field.charAt(0).toUpperCase() + field.slice(1)}
                     name={field}
                     value={formData[field]}
                     onChange={handleChange}
@@ -386,6 +356,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
             label="Show on my public profile"
           />
         </motion.div>
+        {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
           <Button
             type="button"

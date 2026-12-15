@@ -13,5 +13,5 @@ export async function addOwnedPresent(client, addPresent, fields) {
   if (profiles?.length !== 1 || !Number.isInteger(profiles[0]?.user_id)) {
     throw new Error('Expected one linked profile');
   }
-  return addPresent({ variables: { ...fields, owner_id: profiles[0].user_id } });
+  return addPresent({ variables: { gift: { ...fields, owner_id: profiles[0].user_id } } });
 }
