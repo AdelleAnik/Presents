@@ -32,3 +32,29 @@ A beautifully animated and responsive wishlist app built with **React** and **Fr
 - **Other Tools:**
   - Node.js & npm/yarn
   - Deployment: [Netlify](https://www.netlify.com/)
+
+## Branches and releases
+
+The public portfolio at https://mypresents.netlify.app tracks `master`.
+Start each change from an up-to-date master and keep one topic per branch.
+
+```sh
+git switch master
+git pull --ff-only origin master
+git switch -c feat/gift-priorities
+npm run verify
+git push -u origin HEAD
+```
+
+Open a pull request into `master`. Review the changes and merge when ready.
+Netlify runs the environment check, tests and builds on pushes to master.
+Check the published commit in Netlify and smoke-test the dashboard and a public
+profile. The previous deployment stays available if the build fails.
+
+Use Node 22 and npm. Copy `.env.example` to `.env`, fill in the public Clerk
+key and Hasura URL, then run `npm install` and `npm start`. Never put a Hasura
+admin secret or a Clerk secret key in the React app.
+
+The demo uses Clerk Development and shares data with the local app. Its Netlify
+production context sets `PRESENTS_PORTFOLIO=true` along with the two public
+variables. See [the importer notes](server/README.md) for deployment details.

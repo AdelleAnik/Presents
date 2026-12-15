@@ -33,7 +33,8 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "build:functions": "node server/bundle.cjs"
+    "build:functions": "node server/bundle.cjs",
+    "verify": "node --test server/product.test.js && react-scripts test --watchAll=false --runInBand"
   },
   "eslintConfig": {
     "extends": [
