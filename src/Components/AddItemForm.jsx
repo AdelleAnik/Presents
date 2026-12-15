@@ -1,3 +1,4 @@
+import ProductLink from './ProductLink';
 import React, { useState } from 'react';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
 import { Switch, FormControlLabel, Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
@@ -79,7 +80,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData(current => ({ ...current, [name]: value }));
   };
 
   const handleCategoryChange = async (event, newValue, reason) => {
@@ -96,7 +97,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const missingFields = Object.entries(formData).filter(([key, value]) => key !== 'image_url' && !value.trim());
+    const missingFields = Object.entries(formData).filter(([key, value]) => !['description', 'image_url'].includes(key) && !value.trim());
     if (missingFields.length > 0) {
       alert(`Please fill out all fields: ${missingFields.map(([key]) => key).join(', ')}`);
       return;
@@ -168,7 +169,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
       <motion.form
         onSubmit={handleSubmit}
         initial={{ scale: 1 }}
-        animate={{ scale: 1.06 }}
+        animate={{ scale: 1 }}
         transition={{
           type: 'spring',
           stiffness: 300,
@@ -182,7 +183,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           width: '100%',
           maxWidth: '400px',
           boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)',
-          maxHeight: '90vh',
+          boxSizing: 'border-box', maxHeight: '90dvh',
           overflowY: 'auto',
           margin: '0 16px',
         }}
@@ -216,8 +217,9 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
+          {!isEditMode && <ProductLink formData={formData} setFormData={setFormData} saving={saving} />}
           <Grid container spacing={1.5}>
-            {Object.keys(formData).map((field) => (
+            {Object.keys(formData).filter(key => isEditMode || key !== "url").map((field) => (
               <Grid item xs={12} sm={12} key={field}>
                 {field === 'category' ? (
                   <FormControl fullWidth variant="outlined">
@@ -320,7 +322,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                   <TextField
                     fullWidth
                     helperText={field === 'image_url' ? 'Optional. Use a direct image link, or leave blank.' : undefined}
-                    label={field === 'image_url' ? 'Image URL' : field.charAt(0).toUpperCase() + field.slice(1)}
+                    label={field === 'description' ? 'Description (optional)' : field === 'image_url' ? 'Image URL' : field.charAt(0).toUpperCase() + field.slice(1)}
                     name={field}
                     value={formData[field]}
                     onChange={handleChange}

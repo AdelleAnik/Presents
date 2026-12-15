@@ -19,4 +19,5 @@
       transform: translate(var(--x), var(--y)) scale(0.5);
     }
   }
-  
+.product-preview { text-align: center; margin: 8px auto; }
+.product-preview img { height: 90px; width: 100%; object-fit: contain; }
