@@ -6,7 +6,7 @@ import { ApolloProvider } from '@apollo/client';
 import { ClerkProvider, useAuth } from '@clerk/clerk-react';
 import { createApolloClient } from './apolloClient';
 
-const clerkPubKey = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY;
+const clerkPubKey = import.meta.env.REACT_APP_CLERK_PUBLISHABLE_KEY;
 if (!clerkPubKey) throw new Error('Missing Publishable Key');
 
 function ApolloWithAuth({ children }) {

@@ -9,38 +9,23 @@
     "@emotion/styled": "^11.14.0",
     "@mui/icons-material": "^6.4.6",
     "@mui/material": "^6.3.0",
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^1.8.1",
     "canvas-confetti": "^1.9.3",
-    "cheerio": "1.1.2",
-    "express": "4.21.2",
+    "cheerio": "1.2.0",
     "framer-motion": "^12.5.0",
     "graphql": "^16.9.0",
     "ipaddr.js": "2.2.0",
     "jose": "6.3.1",
-    "open-graph-scraper": "^6.9.0",
-    "particles.js": "^2.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.8.2",
-    "react-scripts": "5.0.1",
+    "react-router-dom": "^7.18.7",
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
+    "start": "vite",
+    "build": "vite build",
+    "test": "vitest",
     "build:functions": "node server/bundle.cjs",
-    "verify": "node --test server/product.test.js && react-scripts test --watchAll=false --runInBand"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
+    "verify": "node --test server/product.test.js && vitest run"
   },
   "browserslist": {
     "production": [
@@ -54,15 +39,20 @@
       "last 1 safari version"
     ]
   },
-  "jest": {
-    "moduleNameMapper": {
-      "^react-router-dom$": "<rootDir>/node_modules/react-router/dist/development/index.js"
-    }
-  },
   "devDependencies": {
-    "esbuild": "^0.25.12"
+    "@testing-library/dom": "^10",
+    "@testing-library/jest-dom": "^6",
+    "@testing-library/react": "^16",
+    "@vitejs/plugin-react": "^6",
+    "esbuild": "0.28.2",
+    "express": "^4.22.3",
+    "jsdom": "^26",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   },
   "overrides": {
-    "websocket-driver": "0.8.3"
+    "cheerio-select": {
+      "css-what": "8.1.0"
+    }
   }
 }

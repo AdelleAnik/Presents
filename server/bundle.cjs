@@ -1,7 +1,18 @@
+const preview = process.env.CONTEXT === 'deploy-preview';
+const review = process.env.REVIEW_ID;
+if (preview && !/^\d+$/.test(review)) throw Error('Missing Netlify review ID');
+const portfolioOrigin = preview
+  ? `https://deploy-preview-${review}--mypresents.netlify.app`
+  : 'https://mypresents.netlify.app';
+
 require('esbuild').buildSync({
   entryPoints: ['netlify/functions/product.mjs'],
   bundle: true,
-  define: { 'process.env.PRESENTS_PORTFOLIO': JSON.stringify(process.env.PRESENTS_PORTFOLIO || 'false') },
+  define: {
+    'process.env.PRESENTS_PORTFOLIO_ORIGIN': JSON.stringify(
+      process.env.PRESENTS_PORTFOLIO === 'true' ? portfolioOrigin : ''
+    ),
+  },
   platform: 'node',
   format: 'esm',
   target: 'node22',

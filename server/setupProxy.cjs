@@ -1,5 +1,5 @@
 const express = require('express');
-const { download } = require('../server/product');
+const { download } = require('./product');
 
 module.exports = function setup(app) {
   let active = 0;

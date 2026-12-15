@@ -45,7 +45,7 @@ export default function ProductLink({ formData, setFormData, saving }) {
     const timeout = setTimeout(() => request.abort(), 15000);
     try {
       const headers = { 'Content-Type': 'application/json' };
-      if (process.env.NODE_ENV === 'production') {
+      if (import.meta.env.PROD) {
         const token = await getToken();
         if (!token) throw new Error('Session required');
         headers.Authorization = 'Bearer ' + token;

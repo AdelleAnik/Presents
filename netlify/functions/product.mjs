@@ -14,8 +14,7 @@ export default async function handler(request) {
   const origin = new URL(request.url).origin;
   if (request.headers.get('origin') !== origin) return new Response(null, { status: 403 });
   const key = process.env.REACT_APP_CLERK_PUBLISHABLE_KEY;
-  const demo = origin === demoOrigin || (process.env.PRESENTS_PORTFOLIO === 'true' &&
-    origin === 'https://mypresents.netlify.app');
+  const demo = origin === demoOrigin || origin === process.env.PRESENTS_PORTFOLIO_ORIGIN;
   if (!demo && !key?.startsWith('pk_live_')) return new Response(null, { status: 503 });
   const issuer = demo ? 'https://natural-bat-79.clerk.accounts.dev' : 'https://' + Buffer.from(key.slice(8), 'base64').toString().slice(0, -1);
   try {
