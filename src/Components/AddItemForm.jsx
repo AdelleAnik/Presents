@@ -492,11 +492,11 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
               borderRadius: 4,
               p: 3,
               boxShadow: 6,
-              background: 'linear-gradient(135deg, #ffffff 0%, #f9f9f9 100%)',
+              background: 'var(--surface)',
             },
           }}
         >
-          <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
+          <DialogTitle sx={{ fontWeight: 'bold', color: 'error.main' }}>
             ⚠️ Confirm Deletion
           </DialogTitle>
 

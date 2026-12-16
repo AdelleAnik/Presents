@@ -1,3 +1,4 @@
+import ThemePicker from "./themes/ThemePicker";
 import "./App.css";
 import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import { SignedIn, SignedOut, SignIn, SignUp, UserButton } from "@clerk/clerk-react";
@@ -18,6 +19,7 @@ function Home() {
     <main className="shell">
       <header className="topbar">
         <Link className="brand" to="/">Presents</Link>
+        <ThemePicker />
         <SignedOut><Link to="/sign-in">Sign in</Link></SignedOut>
         <SignedIn><UserButton /></SignedIn>
       </header>
