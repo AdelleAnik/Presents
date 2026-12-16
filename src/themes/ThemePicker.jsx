@@ -12,7 +12,7 @@ export default function ThemePicker() {
   const [open, setOpen] = useState(false);
   const settings = useSettings();
   if (!settings) return null;
-  const { mode, name, select, dark } = settings;
+  const { mode, name, select, dark, status } = settings;
   const close = () => setOpen(false);
 
   return (
@@ -59,7 +59,13 @@ export default function ThemePicker() {
             );
           })}
         </div>
-        <small>Saved on this browser</small>
+        <small role="status">
+          {status === "saving" && "Saving to your account..."}
+          {status === "account" && "Synced across your devices"}
+          {status === "failed" && (
+            <button onClick={() => select({ name, mode })}>Could not sync. Try again</button>
+          )}
+        </small>
       </Dialog>
     </>
   );
