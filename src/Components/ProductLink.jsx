@@ -1,7 +1,6 @@
 import { useAuth } from '@clerk/clerk-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, CircularProgress, TextField, Typography } from '@mui/material';
-import GiftImage from './GiftImage';
 
 const keys = ['name', 'price', 'image_url'];
 
@@ -125,7 +124,6 @@ export default function ProductLink({ formData, setFormData, saving, validation,
           </> : status === 'loading' ? 'Looking up product…' : message || 'Paste a product link to autofill details.'}
         </Typography>
       )}
-      {formData.image_url && <div className="product-preview"><GiftImage src={formData.image_url} /></div>}
     </div>
   );
 }

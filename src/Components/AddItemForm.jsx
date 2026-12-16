@@ -1,5 +1,8 @@
+import { useAuth } from '@clerk/clerk-react';
+import PhotoField from './PhotoField';
+import { uploadPhoto, removePhoto } from '../utils/photos';
 import ProductLink from './ProductLink';
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Modal from '@mui/material/Modal';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
 import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
@@ -61,7 +64,6 @@ const labels = {
   name: 'Name',
   price: 'Price (optional)',
   description: 'Description (optional)',
-  image_url: 'Image URL',
   url: 'Product link (optional)',
 };
 
@@ -80,7 +82,7 @@ function validateGift({ name, category, price, url }) {
   return errors;
 }
 
-function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
+function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
   const [modal, setModal] = useState(null);
   // The on-screen keyboard can shrink the visible area without changing dvh.
   useLayoutEffect(() => {
@@ -110,6 +112,19 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
   });
 
   const [isPublic, setIsPublic] = useState(initialData?.is_public === true);
+  const { getToken } = useAuth();
+  const [photo, setPhoto] = useState(null);
+  const [preparing, setPreparing] = useState(false);
+  useEffect(() => () => {
+    if (photo) URL.revokeObjectURL(photo.preview);
+  }, [photo]);
+
+  function changePhoto(src, file) {
+    setPhoto(file ? { preview: src, file } : null);
+    setFormData(current => ({ ...current, image_url: src }));
+    setSaveError('');
+  }
+
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const errors = validateGift(formData);
@@ -123,7 +138,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
     return {
       required: field === 'name' || field === 'category',
       error: Boolean(message),
-      helperText: message || (field === 'image_url' ? 'Optional. Use a direct image link, or leave blank.' : undefined),
+      helperText: message || undefined,
       InputProps: {
         ...inputProps,
         endAdornment: status || inputProps.endAdornment
@@ -185,7 +200,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (saving) return;
+    if (saving || preparing) return;
     setSubmitted(true);
     if (Object.keys(errors).length) {
       const first = Array.from(e.currentTarget.elements).find(input => errors[input.name]);
@@ -201,6 +216,15 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
     const button = e.currentTarget.querySelector('button[type="submit"]');
     setSaveError('');
     setSaving(true);
+    if (photo) {
+      try {
+        fields.image_url = await uploadPhoto(getToken, photo.file);
+      } catch {
+        setSaving(false);
+        setSaveError('Photo upload failed. Try again or remove the photo to save without it.');
+        return;
+      }
+    }
     try {
       if (isEditMode) {
         const result = await updatePresent({
@@ -216,6 +240,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
       }
     } catch (error) {
       setSaving(false);
+      if (photo) void removePhoto(getToken, fields.image_url);
       const issue = error.graphQLErrors?.[0];
       const code = issue?.extensions?.code;
       const field = issue?.extensions?.path?.match(/\.(owner_id|is_public|category|image_url|url|name|description|price)\b/)?.[1];
@@ -227,6 +252,9 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
       return;
     }
 
+    if (initialData?.image_url && initialData.image_url !== fields.image_url) {
+      void removePhoto(getToken, initialData.image_url);
+    }
     const rect = button?.getBoundingClientRect();
     onSuccess();
     onClose();
@@ -319,7 +347,10 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           <Grid container spacing={1.5}>
             {Object.keys(formData).filter(key => isEditMode || key !== "url").map((field) => (
               <Grid item xs={12} sm={12} key={field}>
-                {field === 'category' ? (
+                {field === 'image_url' ? (
+                  <PhotoField src={formData.image_url} change={changePhoto} fieldStyles={fieldStyles}
+                    busy={preparing} setBusy={setPreparing} saving={saving} />
+                ) : field === 'category' ? (
                   <FormControl fullWidth variant="outlined">
                     <Autocomplete
                       freeSolo
@@ -458,7 +489,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
 
           <Button
             type="submit"
-            disabled={saving}
+            disabled={saving || preparing}
             variant="contained"
             sx={{
               backgroundColor: 'var(--accent)',
@@ -473,7 +504,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
               }
             }}
           >
-            {isEditMode ? 'Update' : 'Add'}
+            {saving ? 'Saving...' : isEditMode ? 'Update' : 'Add'}
           </Button>
         </div>
 
@@ -518,6 +549,9 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                     variables: { category: categoryToDelete },
 
                   });
+                  for (const gift of presents) {
+                    if (gift.category === categoryToDelete) void removePhoto(getToken, gift.image_url);
+                  }
                   if (formData.category === categoryToDelete) {
                     setFormData((prev) => ({ ...prev, category: '' }));
                   }

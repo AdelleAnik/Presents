@@ -3,7 +3,7 @@ import ThemePicker from "../themes/ThemePicker";
 import { useState } from "react";
 import Homepage from "./Homepage";
 import { gql, useMutation, useQuery } from "@apollo/client";
-import { UserButton } from "@clerk/clerk-react";
+import { UserButton, useAuth } from "@clerk/clerk-react";
 import { Link } from "react-router-dom";
 import ProfileTools from "../Components/ProfileTools";
 import ListLoader from "../Components/ListLoader";
@@ -73,6 +73,7 @@ function FirstLogin({ refetch }) {
 }
 
 export default function DashboardPage() {
+  const { getToken } = useAuth();
   const { data, loading, error, refetch } = useQuery(MY_DASHBOARD, {
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: false,
@@ -94,7 +95,7 @@ export default function DashboardPage() {
       ) : (
         <>
           <ProfileTools key={profile.username} profile={profile} refetch={refetch} />
-          <Homepage profile={profile} refetch={refetch} />
+          <Homepage getToken={getToken} profile={profile} refetch={refetch} />
         </>
       )}
     </main>

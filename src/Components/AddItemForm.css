@@ -101,3 +101,10 @@
     transition-delay: 80ms, 0ms;
   }
 }
+
+.photo-field { display: grid; gap: 8px; }
+.photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.photo-actions button { text-transform: none; font-weight: 600; border-radius: 20px; }
+.photo-actions button:first-child { background: var(--field-background); border: 1px solid var(--field-border); padding-inline: 14px; }
+.photo-field small { color: var(--text); }
+.photo-field .product-preview { width: 100%; }
