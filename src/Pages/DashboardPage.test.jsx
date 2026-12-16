@@ -275,7 +275,7 @@ test("confirms a name-based username before creating a new list and handles coll
 });
 
 test("keeps the profile editor open after a username collision", async () => {
-  const changes = { username: "taken", display_name: "Ana", avatar_url: null };
+  const changes = { username: "taken", display_name: "Ana" };
   render(<MockedProvider addTypename={false} mocks={[
     dashboardResult([profile]),
     { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
@@ -289,16 +289,16 @@ test("keeps the profile editor open after a username collision", async () => {
 });
 
 test("updates the share link when the username changes", async () => {
-  const changes = { username: "flora", display_name: "Ana", avatar_url: "https://example.com/avatar.jpg" };
+  const changes = { username: "flora", display_name: "Ana" };
   render(<MockedProvider addTypename={false} mocks={[
-    dashboardResult([{ ...profile, avatar_url: changes.avatar_url }]),
+    dashboardResult([{ ...profile, avatar_url: "https://example.com/avatar.jpg" }]),
     { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
       result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...profile, ...changes }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "flora" } });
-  expect(screen.getByAltText("Public profile preview")).toHaveAttribute("src", changes.avatar_url);
+  expect(screen.queryByLabelText(/photo/i)).toBeNull();
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@flora/);
   expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");
@@ -370,7 +370,7 @@ const generated = { ...profile, username: "wish-0123456789abcdef", display_name:
 
 test("suggests the Google name privately until the owner confirms", async () => {
   vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
-  const changes = { username: "analima", display_name: "Ana Lima", avatar_url: null };
+  const changes = { username: "analima", display_name: "Ana Lima" };
   const save = vi.fn(() => ({ data: { update_users: { affected_rows: 1 } } }));
   render(<MockedProvider addTypename={false} mocks={[
     dashboardResult([generated]),

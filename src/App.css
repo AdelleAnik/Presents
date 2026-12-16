@@ -18,7 +18,7 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
 .hero p { max-width: 450px; margin: 24px auto; line-height: 1.6; font-size: 1.15rem; }
 .primary { background: var(--primary); color: var(--on-primary); padding: 15px 26px; }
 .editor { max-width: 380px; display: grid; gap: 14px; text-align: left; background: var(--surface); margin: 20px auto; padding: 22px; border-radius: 20px; }
-.editor input:not([hidden]) { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; display: block; margin-top: 5px; border: 1px solid var(--editor-border); border-radius: 10px; }
+.editor input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; display: block; margin-top: 5px; border: 1px solid var(--editor-border); border-radius: 10px; }
 
 .auth-page {
   box-sizing: border-box;
@@ -78,7 +78,7 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
   overscroll-behavior: contain;
 }
 .profile-fields label { font: 600 .9rem system-ui; color: var(--field-label); }
-.profile-fields input:not([hidden]) {
+.profile-fields input {
   background: var(--field-background);
   color: var(--text);
   font: 400 1rem system-ui;
@@ -90,9 +90,3 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
 .profile-dialog button[type=submit] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .profile-dialog button[type=submit]:hover { background: var(--accent-hover); }
 .profile-dialog button:disabled { opacity: .6; cursor: wait; }
-
-.profile-fields .product-preview { border-radius: 50%; }
-.profile-fields .product-preview img { object-fit: cover; }
-.profile-fields .photo-actions button { color: var(--primary); border: 0; }
-.profile-fields .photo-actions { justify-content: center; }
-.profile-fields .photo-actions button:first-of-type { flex: 0 1 auto; }

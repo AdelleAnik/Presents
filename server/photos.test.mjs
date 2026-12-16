@@ -60,29 +60,19 @@ test('stores authenticated uploads and only the owner can remove an unused photo
   assert.equal((await run('DELETE', url, 'owner')).status, 204);
 });
 
-test('avatars require a public profile reference and cannot be deleted while in use', async t => {
+test('existing profile photos are read-only and require a public profile reference', async t => {
+  const url = '/api/photo?id=avatar-' + key;
   let visible = false;
-  t.mock.method(global, 'fetch', async (url, options) => {
-    if (url === env.REACT_APP_HASURA_URL) {
-      const { query, variables } = JSON.parse(options.body);
-      if (query.includes('PhotoOwner')) {
-        return Response.json({ data: { users: [{ user_id: options.headers.Authorization === 'Bearer owner' ? 7 : 9 }] } });
-      }
-      assert.match(query, /users.*avatar_url/);
-      assert.match(variables.url, /^\/api\/photo\?id=avatar-/);
-      return Response.json({ data: { users: visible ? [{}] : [], presents: [{}] } });
-    }
-    if (!options.body) return new Response(jpeg);
-    return Response.json({ public_id: options.body.get('public_id'), type: 'authenticated' });
+  t.mock.method(global, 'fetch', async (endpoint, options) => {
+    if (endpoint !== env.REACT_APP_HASURA_URL) return new Response(jpeg);
+    const body = JSON.parse(options.body);
+    assert.match(body.query, /users.*avatar_url/);
+    assert.equal(body.variables.url, url);
+    return Response.json({ data: { users: visible ? [{}] : [] } });
   });
-  const response = await run('POST', '/api/photo?kind=avatar', 'owner', jpeg);
-  const { url } = await response.json();
-  assert.match(url, /^\/api\/photo\?id=avatar-[a-f0-9]{24}-[a-f0-9]{32}$/);
+  assert.equal((await run('POST', '/api/photo?kind=avatar', 'owner', jpeg)).status, 400);
+  assert.equal((await run('DELETE', url, 'owner')).status, 400);
   assert.equal((await run('GET', url)).status, 404);
   visible = true;
   assert.equal((await run('GET', url)).status, 200);
-  assert.equal((await run('DELETE', url, 'owner')).status, 409);
-  visible = false;
-  assert.equal((await run('DELETE', url, 'other')).status, 403);
-  assert.equal((await run('DELETE', url, 'owner')).status, 204);
 });

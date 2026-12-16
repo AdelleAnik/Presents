@@ -54,8 +54,9 @@ export async function photo(request, env) {
   if (method !== 'GET' && !token?.startsWith('Bearer ')) return reply(401);
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET || !env.REACT_APP_HASURA_URL) return reply(503);
   let key = url.searchParams.get('id');
-  const avatar = method === 'POST' ? url.searchParams.get('kind') === 'avatar' : key?.startsWith('avatar-');
-  const prefix = avatar ? 'avatar-' : '';
+  // Keep existing profile photos readable, but only allow gift uploads.
+  const avatar = key?.startsWith('avatar-');
+  if ((avatar && method !== 'GET') || (method === 'POST' && url.searchParams.has('kind'))) return reply(400);
   if (method !== 'POST' && !/^(?:avatar-)?[a-f0-9]{24}-[a-f0-9]{32}$/.test(key)) return reply(400);
   try {
     let owner;
@@ -73,13 +74,13 @@ export async function photo(request, env) {
       const file = await request.blob();
       if (file.size > limit) return reply(413);
       if (Buffer.from(await file.slice(0, 3).arrayBuffer()).toString('hex') !== 'ffd8ff') return reply(415);
-      key = prefix + owner + '-' + randomUUID().replaceAll('-', '');
+      key = owner + '-' + randomUUID().replaceAll('-', '');
       const result = await cloud(env, 'upload', 'presents/' + key, file);
       if (result.public_id !== 'presents/' + key || result.type !== 'authenticated') return reply(502);
       return Response.json({ url: '/api/photo?id=' + key }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    const mine = owner && key.startsWith(prefix + owner + '-');
+    const mine = owner && key.startsWith(owner + '-');
     if (method === 'DELETE' && !mine) return reply(403);
     if (!mine || method === 'DELETE') {
       // Guests only see rows allowed by anonymous SELECT. Only delete unreferenced images.
