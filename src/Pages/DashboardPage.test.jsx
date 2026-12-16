@@ -337,6 +337,7 @@ test("Back returns to the dashboard before login and Forward restores the catego
   render(<MockedProvider><MemoryRouter initialEntries={["/sign-in", "/dashboard"]}>
     <HistoryControls /><Homepage profile={profile} />
   </MemoryRouter></MockedProvider>);
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   fireEvent.click(screen.getByText("Books"));
   expect(screen.getByTestId("url")).toHaveTextContent("/dashboard?category=Books");
   fireEvent.change(screen.getByLabelText("Search gifts"), { target: { value: "fiction" } });
@@ -350,10 +351,11 @@ test("Back returns to the dashboard before login and Forward restores the catego
 });
 
 test("a direct public category link keeps the profile and unrelated parameters", () => {
-  const user = { ...profile, gifts: [{ ...profile.gifts[0], category: "Café & Tea" }] };
+  const user = { ...profile, display_name: "Ana Silva", gifts: [{ ...profile.gifts[0], category: "Café & Tea" }] };
   render(<MockedProvider><MemoryRouter initialEntries={["/u/ana?ref=share&category=Caf%C3%A9+%26+Tea"]}>
     <HistoryControls /><Homepage profile={user} readOnly />
   </MemoryRouter></MockedProvider>);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("🎁 Ana’s wishlist");
   expect(screen.getByText("Book 1")).toBeInTheDocument();
   fireEvent.click(screen.getByText("← Categories"));
   expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share");

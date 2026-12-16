@@ -171,7 +171,7 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
         />
       )}
       <section className="wishlist">
-        <h1>🎁 Gifts for {profile.display_name}</h1>
+        {readOnly && <h1>🎁 {profile.display_name.trim().split(/\s+/)[0]}’s wishlist</h1>}
         {presents.length > 0 && <div className="filters">
           <label><SearchIcon aria-hidden="true" />
             <input type="search" aria-label="Search gifts" placeholder="Search gifts or categories"
