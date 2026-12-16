@@ -6,6 +6,9 @@ import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import GiftImage from './GiftImage';
 
 function Card({ item, onEdit, onDelete, cardRef, highlight }) {
+  const url = item.url?.trim();
+  const linked = /^https?:\/\//i.test(url);
+  const Wrapper = linked ? 'a' : 'div';
   const element = React.useRef(null);
   React.useEffect(() => {
     if (highlight) element.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -13,15 +16,15 @@ function Card({ item, onEdit, onDelete, cardRef, highlight }) {
   return (
     <div className={`card ${highlight ? 'highlighted' : ''}`}
       ref={cardRef || element}>
-      <a href={/^https?:\/\//i.test(item.url) ? item.url : undefined} target="_blank" rel="noreferrer" className="card-link">
+      <Wrapper className="card-link" {...(linked ? { href: url, target: '_blank', rel: 'noreferrer' } : {})}>
         <GiftImage src={item.image_url} />
         <div className="card-content">
           <small>{item.category}</small>
           <strong>{item.name}</strong>
           <span>{item.description}</span>
-          <b>CAD$ {item.price}</b>
+          {item.price?.trim() && <b>CAD$ {item.price}</b>}
         </div>
-      </a>
+      </Wrapper>
       {onEdit && onDelete && <>
       <span className="visibility">{item.is_public ? 'Public' : 'Private'}</span>
       <div className="card-actions">

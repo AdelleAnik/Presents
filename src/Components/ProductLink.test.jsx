@@ -15,7 +15,7 @@ function Form() {
 const original = global.fetch;
 afterEach(() => { global.fetch = original; });
 function paste() {
-  fireEvent.paste(screen.getByLabelText('Product link'), { clipboardData: { getData: () => 'https://example.com/p' } });
+  fireEvent.paste(screen.getByLabelText('Product link (optional)'), { clipboardData: { getData: () => 'https://example.com/p' } });
 }
 test('paste fills the product and changing the link keeps manual edits', async () => {
   global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({
@@ -26,7 +26,7 @@ test('paste fills the product and changing the link keeps manual edits', async (
   expect(await screen.findByDisplayValue('Serum')).toBeInTheDocument();
   expect(screen.getByText('24.99')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'My serum' } });
-  fireEvent.change(screen.getByLabelText('Product link'), { target: { value: '' } });
+  fireEvent.change(screen.getByLabelText('Product link (optional)'), { target: { value: '' } });
   expect(screen.getByDisplayValue('My serum')).toBeInTheDocument();
   expect(screen.queryByText('24.99')).toBeNull();
 });

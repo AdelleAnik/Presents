@@ -19,7 +19,7 @@ test('shows public gifts returned by the owner relationship', async () => {
     },
     result: { data: { users: [{
       username: 'ana', display_name: 'Ana', avatar_url: null,
-      gifts: [{ id: 1, name: 'Livro', description: 'Capa dura', price: '20',
+      gifts: [{ id: 1, name: 'Livro', description: 'Capa dura', price: '',
         category: 'Livros', url: '', image_url: null }],
     }] } },
   };
@@ -36,6 +36,8 @@ test('shows public gifts returned by the owner relationship', async () => {
   expect(screen.queryByLabelText('Edit gift')).toBeNull();
   expect(screen.queryByLabelText('Delete gift')).toBeNull();
   expect(screen.queryByLabelText('Add gift')).toBeNull();
-  expect(screen.getByText('Livro')).toBeInTheDocument();
+  expect(screen.getByText('Livro').closest('a')).toBeNull();
+  expect(screen.queryByText(/CAD\$/)).toBeNull();
+  expect(screen.getByTestId('CardGiftcardIcon')).toBeInTheDocument();
   expect(screen.getByText('Capa dura')).toBeInTheDocument();
 });

@@ -73,8 +73,8 @@ export default function ProductLink({ formData, setFormData, saving, validation 
         return next;
       });
       setMessage(product.currency && product.currency !== 'CAD'
-        ? 'This store uses another currency. Enter the price in CAD.'
-        : 'Review the details and price in CAD. Fill in any missing fields.');
+        ? 'This store uses another currency. You can add a price in CAD.'
+        : 'Review the details and choose a category.');
     } catch {
       if (controller.current === request) setMessage('Could not read this store. You can enter the details below.');
     } finally {
@@ -86,7 +86,7 @@ export default function ProductLink({ formData, setFormData, saving, validation 
   return (
     <div style={{ marginBottom: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <TextField {...validation} fullWidth label="Product link" name="url" value={formData.url}
+        <TextField {...validation} fullWidth label="Product link (optional)" name="url" value={formData.url}
           placeholder="https://…" disabled={saving}
           onChange={e => changeUrl(e.target.value)}
           onPaste={e => {

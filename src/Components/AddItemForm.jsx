@@ -56,18 +56,24 @@ const fieldStyles = {
   },
 };
 
+const labels = {
+  name: 'Name',
+  price: 'Price (optional)',
+  description: 'Description (optional)',
+  image_url: 'Image URL',
+  url: 'Product link (optional)',
+};
+
 const productLink = /^https?:\/\/([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?([/?#][^\s\\\x00-\x1f\x7f]*)?$/i;
 
 function validateGift({ name, category, price, url }) {
   const errors = {};
   if (!/[^\s\u200b\x00-\x1f\x7f]/.test(name)) errors.name = 'Please add a name';
   if (!/[^\s\u200b\x00-\x1f\x7f]/.test(category)) errors.category = 'Please add a category';
-  if (!price.trim()) errors.price = 'Please add a price';
-  else if (!/^\d+([.,]\d{1,2})?$/.test(price.trim())) {
+  if (price.trim() && !/^\d+([.,]\d{1,2})?$/.test(price.trim())) {
     errors.price = 'Enter a price in CAD, for example 24.99';
   }
-  if (!url.trim()) errors.url = 'Please add a product link';
-  else if (!productLink.test(url.trim())) {
+  if (url.trim() && !productLink.test(url.trim())) {
     errors.url = 'Enter a store link like https://example.com/product';
   }
   return errors;
@@ -96,7 +102,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
       ? <CancelRounded color="error" fontSize="small" />
       : filled && <CheckCircleRounded color="success" fontSize="small" />;
     return {
-      required: field !== 'description' && field !== 'image_url',
+      required: field === 'name' || field === 'category',
       error: Boolean(message),
       helperText: message || (field === 'image_url' ? 'Optional. Use a direct image link, or leave blank.' : undefined),
       InputProps: {
@@ -385,7 +391,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                   <TextField
                     fullWidth
                     {...validationProps(field)}
-                    label={field === 'description' ? 'Description (optional)' : field === 'image_url' ? 'Image URL' : field.charAt(0).toUpperCase() + field.slice(1)}
+                    label={labels[field]}
                     name={field}
                     value={formData[field]}
                     onChange={handleChange}

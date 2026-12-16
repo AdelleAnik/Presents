@@ -66,10 +66,10 @@ test("manual entry shows checks immediately and errors only on submit", () => {
   expect(screen.getAllByTestId("CheckCircleRoundedIcon")).toHaveLength(2);
   expect(add).toBeEnabled();
   fireEvent.click(add);
-  expect(input("url")).toHaveFocus();
+  expect(input("category")).toHaveFocus();
   expect(input("category")).toHaveAccessibleDescription("Please add a category");
-  expect(input("url")).toHaveAccessibleDescription("Please add a product link");
-  expect(screen.getAllByTestId("CancelRoundedIcon")).toHaveLength(2);
+  expect(input("url")).not.toBeRequired();
+  expect(screen.getAllByTestId("CancelRoundedIcon")).toHaveLength(1);
   fireEvent.change(input("category"), { target: { value: "Books" } });
   expect(screen.queryByText("Please add a category")).toBeNull();
   fireEvent.change(input("url"), { target: { value: "https://example.com" } });
@@ -109,8 +109,12 @@ test("autofill shows checks and waits for Add before flagging category", async (
   }
 });
 
-test("editing requires a valid link and a nonblank price", async () => {
-  renderList([]);
+test("editing validates a supplied link and allows removing price and link", async () => {
+  const { id, ...changes } = profile.gifts[0];
+  const refetch = renderList([{
+    request: { query: UPDATE_PRESENT, variables: { id, changes: { ...changes, url: "", price: "" } } },
+    result: { data: { update_presents_by_pk: { id } } },
+  }]);
   fireEvent.click(screen.getAllByLabelText("Edit gift")[0]);
   const update = screen.getByText("Update");
   const link = document.querySelector('input[name="url"]');
@@ -119,12 +123,27 @@ test("editing requires a valid link and a nonblank price", async () => {
   expect(link).toHaveAttribute("aria-invalid", "false");
   fireEvent.click(update);
   expect(link).toHaveAttribute("aria-invalid", "true");
-  fireEvent.change(link, { target: { value: "https://example.com" } });
+  fireEvent.change(link, { target: { value: "" } });
   expect(update).toBeEnabled();
   fireEvent.change(document.querySelector('input[name="price"]'), { target: { value: " " } });
   fireEvent.blur(document.querySelector('input[name="price"]'));
-  await waitFor(() => expect(screen.getByText("Please add a price")).toBeVisible());
-  expect(update).toBeEnabled();
+  fireEvent.click(update);
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+});
+
+test("saves a gift with only a name and the current category", async () => {
+  const gift = { owner_id: 7, is_public: false, category: "Books", name: "A handwritten letter",
+    price: "", url: "", description: "", image_url: "" };
+  const refetch = renderList([
+    { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
+      result: { data: { users: [{ user_id: 7 }] } } },
+    { request: { query: ADD_PRESENT, variables: { gift } },
+      result: { data: { insert_presents: { affected_rows: 1, returning: [] } } } },
+  ]);
+  fireEvent.click(screen.getByLabelText("Add gift"));
+  fireEvent.change(document.querySelector('input[name="name"]'), { target: { value: gift.name } });
+  fireEvent.click(screen.getByText("Add"));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
 });
 
 test("rejects invalid CAD amounts and incomplete store domains", () => {
