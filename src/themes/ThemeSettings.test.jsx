@@ -1,3 +1,4 @@
+import ThemePicker from "./ThemePicker";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ThemeSettings, { useSettings } from "./ThemeSettings";
 
@@ -31,12 +32,18 @@ test("uses the account over the device and refreshes on return", async () => {
   expect(user.update).not.toHaveBeenCalled();
 });
 
-test("imports an existing browser choice once and preserves other metadata", async () => {
-  const guest = mount(null);
-  fireEvent.click(screen.getByText("Ocean"));
+test("guests cannot pick themes and old browser choices never transfer to another account", async () => {
+  localStorage.setItem("presents.theme", JSON.stringify({ name: "Ocean", mode: "Dark" }));
+  const guest = render(<ThemeSettings user={null}><ThemePicker /></ThemeSettings>);
+  expect(screen.queryByRole("button", { name: "Themes" })).toBeNull();
+  expect(document.documentElement.dataset.palette).toBeUndefined();
+  expect(document.documentElement.style.colorScheme).toBe("light");
   guest.unmount();
   const user = { unsafeMetadata: { other: true }, update: vi.fn() };
   mount(user);
+  screen.getByText("Princess Light account");
+  expect(user.update).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Ocean"));
   await screen.findByText("Ocean Dark account");
   expect(user.update).toHaveBeenCalledWith({ unsafeMetadata: {
     other: true, presentsTheme: { name: "Ocean", mode: "Dark" },

@@ -60,8 +60,6 @@ export default function ThemePicker() {
           })}
         </div>
         <small role="status">
-          {status === "browser" && "Saved on this browser"}
-          {status === "memory" && "Only for this visit"}
           {status === "saving" && "Saving to your account..."}
           {status === "account" && "Synced across your devices"}
           {status === "failed" && (

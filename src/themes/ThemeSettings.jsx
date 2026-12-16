@@ -7,31 +7,20 @@ import "./themes.css";
 const Settings = createContext(null);
 export const useSettings = () => useContext(Settings);
 export const modes = ["Light", "Dark", "System"];
-const key = "presents.theme";
+const defaultTheme = { name: "Princess", mode: "Light" };
 
 function valid(value) {
   return typeof value?.name === "string" && Object.hasOwn(palettes, value.name) && modes.includes(value.mode);
 }
 
-function readPreference() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (valid(saved)) {
-      return saved;
-    }
-  } catch { /* Storage may be disabled. */ }
-  return null;
-}
-
 // The parent remounts this provider for each Clerk session.
 export default function ThemeSettings({ children, user, onAppearance }) {
-  const [local] = useState(readPreference);
   const remote = user?.unsafeMetadata?.presentsTheme;
   const [preference, setPreference] = useState(() =>
-    valid(remote) ? remote : local || { name: "Princess", mode: "Light" }
+    valid(remote) ? remote : defaultTheme
   );
   const { name, mode } = preference;
-  const [status, setStatus] = useState(user ? "account" : "browser");
+  const [status, setStatus] = useState("account");
   const pending = useRef(null);
   const busy = useRef(false);
   const revision = useRef(0);
@@ -57,14 +46,6 @@ export default function ThemeSettings({ children, user, onAppearance }) {
     }
     busy.current = false;
   }
-
-  const migrate = useRef(Boolean(user && local && !valid(remote)));
-  useLayoutEffect(() => {
-    if (migrate.current) {
-      migrate.current = false;
-      save(local);
-    }
-  }, []);
 
   useLayoutEffect(() => {
     if (!user || status !== "account") return;
@@ -114,14 +95,13 @@ export default function ThemeSettings({ children, user, onAppearance }) {
   }, [colors, name, dark, onAppearance]);
 
   function select(next) {
+    if (!user || !valid(next)) return;
     setPreference(next);
-    if (user) return save(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); }
-    catch { setStatus("memory"); }
+    save(next);
   }
 
   return (
-    <Settings.Provider value={{ name, mode, dark, colors, select, status }}>
+    <Settings.Provider value={user ? { name, mode, dark, colors, select, status } : null}>
       <ThemeProvider theme={theme}>{children}</ThemeProvider>
     </Settings.Provider>
   );
