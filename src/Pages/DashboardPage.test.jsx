@@ -299,6 +299,10 @@ test("updates the share link when the username changes", async () => {
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@flora/);
   expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");
+  fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
+  const whatsapp = new URL(screen.getByText("WhatsApp").closest("a").href);
+  expect(whatsapp.origin).toBe("https://wa.me");
+  expect(whatsapp.searchParams.get("text")).toBe(window.location.origin + "/u/flora");
   fireEvent.click(screen.getByText("Copy link"));
   expect(await screen.findByText(window.location.origin + "/u/flora")).toBeInTheDocument();
 });
@@ -410,6 +414,7 @@ test.each([false, true])("replaces a legacy link with the saved name (taken: %s)
     dashboardResult([{ ...owner, username }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   expect(await screen.findByText("View public profile")).toHaveAttribute("href", "/u/" + username);
+  fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   fireEvent.click(screen.getByText("Copy link"));
   await screen.findByText(window.location.origin + "/u/" + username);
   fireEvent.click(screen.getByText("Edit profile"));

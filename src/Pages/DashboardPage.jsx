@@ -1,4 +1,5 @@
-import ProfileNames from "../Components/ProfileNames";
+import ShareProfile from "../Components/ShareProfile";
+import ProfileNames, { generatedHandle } from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
 import { useState } from "react";
 import Homepage from "./Homepage";
@@ -79,11 +80,14 @@ export default function DashboardPage() {
     notifyOnNetworkStatusChange: false,
   });
   const profile = data?.users?.length === 1 ? data.users[0] : null;
+  const publicPath = profile?.username && !generatedHandle(profile.username)
+    ? "/u/" + encodeURIComponent(profile.username) : null;
   return (
     <main className="shell">
       <header className="topbar">
         <Link className="brand" to="/">Presents</Link>
         <ThemePicker />
+        {publicPath && <ShareProfile key={publicPath} path={publicPath} />}
         <UserButton />
       </header>
       {loading ? <ListLoader>Loading your wish list…</ListLoader> : error ? (
@@ -94,7 +98,7 @@ export default function DashboardPage() {
         <p role="alert">Multiple profiles found for this account.</p>
       ) : (
         <>
-          <ProfileTools key={profile.username} profile={profile} refetch={refetch} />
+          <ProfileTools publicPath={publicPath} key={profile.username} profile={profile} refetch={refetch} />
           <Homepage getToken={getToken} profile={profile} refetch={refetch} />
         </>
       )}

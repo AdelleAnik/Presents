@@ -50,13 +50,11 @@ function useLegacyHandle(profile, refetch) {
   return { pending: Boolean(base) && !failed, failed };
 }
 
-export default function ProfileTools({ profile, refetch }) {
+export default function ProfileTools({ profile, refetch, publicPath }) {
   const { pending, failed } = useLegacyHandle(profile, refetch);
   const [edit, setEdit] = useState(generatedHandle(profile.username));
   const [status, setStatus] = useState("");
   const [update, { loading }] = useMutation(UPDATE_PROFILE);
-  const path = "/u/" + encodeURIComponent(profile.username);
-  const link = window.location.origin + path;
 
   async function save(event) {
     event.preventDefault();
@@ -81,15 +79,6 @@ export default function ProfileTools({ profile, refetch }) {
     await refetch().catch(() => setStatus("Saved. Reload to see your changes."));
   }
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setStatus("Link copied!");
-    } catch {
-      setStatus(link);
-    }
-  }
-
   if (pending) return <p role="status">Setting up your public link...</p>;
 
   return (
@@ -97,10 +86,7 @@ export default function ProfileTools({ profile, refetch }) {
       {profile.avatar_url && <img className="avatar" src={profile.avatar_url} referrerPolicy="no-referrer" alt="" />}
       <p>{profileLabel(profile)} · {profile.gifts.length} gifts</p>
       <nav className="actions">
-        {!generatedHandle(profile.username) && <>
-          <Link to={path}>View public profile</Link>
-          <button onClick={copy}>Copy link</button>
-        </>}
+        {publicPath && <Link to={publicPath}>View public profile</Link>}
         <button onClick={() => { setEdit(!edit); setStatus(""); }}>{edit ? "Cancel" : "Edit profile"}</button>
         <button onClick={() => refetch().catch(() => setStatus("Could not refresh."))}>Refresh</button>
       </nav>
@@ -111,8 +97,7 @@ export default function ProfileTools({ profile, refetch }) {
         <label>Photo URL<input type="url" name="avatar_url" pattern="https://.+" placeholder="https://" defaultValue={profile.avatar_url || ""} /></label>
         <button className="primary" disabled={loading}>Save profile</button>
       </form>}
-      {status === "Link copied!" && ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
-        <small>This local link only works on this computer.</small>}
+
       <p role="status">{status}</p>
     </section>
   );
