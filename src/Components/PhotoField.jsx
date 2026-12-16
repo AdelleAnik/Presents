@@ -4,7 +4,7 @@ import AddPhotoAlternateOutlined from '@mui/icons-material/AddPhotoAlternateOutl
 import GiftImage from './GiftImage';
 import { compressPhoto } from '../utils/photos';
 
-export default function PhotoField({ src, change, busy, setBusy, saving }) {
+export default function PhotoField({ src, change, busy, setBusy, saving, label = "Gift" }) {
   const picker = useRef(null);
   const [error, setError] = useState('');
 
@@ -16,7 +16,7 @@ export default function PhotoField({ src, change, busy, setBusy, saving }) {
     setBusy(true);
     try {
       const photo = await compressPhoto(file);
-      change(URL.createObjectURL(photo), photo);
+      if (picker.current) change(URL.createObjectURL(photo), photo);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -25,10 +25,10 @@ export default function PhotoField({ src, change, busy, setBusy, saving }) {
   }
 
   return <div className="photo-field">
-    <input hidden ref={picker} type="file" aria-label="Gift photo" disabled={busy || saving}
+    <input hidden ref={picker} type="file" aria-label={label + " photo"} disabled={busy || saving}
       accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onChange={choose} />
     <div className="photo-actions">
-      {src && <div className="product-preview"><GiftImage src={src} alt="Gift preview" /></div>}
+      {src && <div className="product-preview"><GiftImage src={src} alt={label + " preview"} /></div>}
       <Button disabled={busy || saving} onClick={() => picker.current.click()}
         startIcon={<AddPhotoAlternateOutlined />}>
         {busy ? 'Preparing...' : src ? 'Replace photo' : 'Choose photo'}

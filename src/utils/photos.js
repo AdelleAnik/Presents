@@ -38,15 +38,18 @@ async function request(getToken, method, url, body, signal) {
   return response;
 }
 
-export async function uploadPhoto(getToken, file) {
-  const response = await request(getToken, 'POST', '/api/photo', file);
+export async function uploadPhoto(getToken, file, kind = 'gift') {
+  const avatar = kind === 'avatar';
+  const response = await request(getToken, 'POST', avatar ? '/api/photo?kind=avatar' : '/api/photo', file);
   const { url } = await response.json();
-  if (!isPhoto(url)) throw Error('Missing photo reference');
+  if (!(avatar ? isAvatar(url) : isPhoto(url))) throw Error('Missing photo reference');
   return url;
 }
 
+export const isAvatar = src => /^\/api\/photo\?id=avatar-[a-f0-9]{24}-[a-f0-9]{32}$/.test(src);
+
 export async function removePhoto(getToken, url) {
-  if (!isPhoto(url)) return;
+  if (!isPhoto(url) && !isAvatar(url)) return;
   try { await request(getToken, 'DELETE', url); }
   catch { console.warn('Could not clean up the previous photo.'); }
 }

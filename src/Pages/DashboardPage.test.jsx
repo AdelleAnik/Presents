@@ -291,14 +291,14 @@ test("keeps the profile editor open after a username collision", async () => {
 test("updates the share link when the username changes", async () => {
   const changes = { username: "flora", display_name: "Ana", avatar_url: "https://example.com/avatar.jpg" };
   render(<MockedProvider addTypename={false} mocks={[
-    dashboardResult([profile]),
+    dashboardResult([{ ...profile, avatar_url: changes.avatar_url }]),
     { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
       result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...profile, ...changes }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "flora" } });
-  fireEvent.change(screen.getByLabelText("Photo URL"), { target: { value: changes.avatar_url } });
+  expect(screen.getByAltText("Public profile preview")).toHaveAttribute("src", changes.avatar_url);
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@flora/);
   expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");

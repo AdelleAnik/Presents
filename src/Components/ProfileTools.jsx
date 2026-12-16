@@ -1,3 +1,6 @@
+import { useAuth } from "@clerk/clerk-react";
+import PhotoField from "./PhotoField";
+import { isAvatar, uploadPhoto, removePhoto } from "../utils/photos";
 import Dialog from "@mui/material/Dialog";
 import ProfileNames, { generatedHandle, handle, profileLabel } from "./ProfileNames";
 import { useEffect, useRef, useState } from "react";
@@ -55,11 +58,21 @@ export default function ProfileTools({ profile, refetch, publicPath, editing, on
   const { pending, failed } = useLegacyHandle(profile, refetch);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const [update, { loading }] = useMutation(UPDATE_PROFILE);
+  const { getToken } = useAuth();
+  const [update] = useMutation(UPDATE_PROFILE);
+  const [draft, setDraft] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const loading = saving || busy;
+
+  useEffect(() => () => {
+    if (draft?.file) URL.revokeObjectURL(draft.src);
+  }, [draft]);
 
   function closeEditor() {
     if (loading) return;
     setError("");
+    setDraft(null);
     setStatus("");
     onClose();
   }
@@ -71,17 +84,31 @@ export default function ProfileTools({ profile, refetch, publicPath, editing, on
     const changes = {
       username: fields.get("username").trim().toLowerCase(),
       display_name: fields.get("display_name").trim(),
-      avatar_url: fields.get("avatar_url").trim() || null,
+      avatar_url: draft ? draft.src || null : profile.avatar_url || null,
     };
     if (!changes.display_name) return setError("Enter a display name.");
     setError("");
+    setSaving(true);
+    let uploaded;
     try {
+      if (draft?.file) {
+        uploaded = await uploadPhoto(getToken, draft.file, "avatar");
+        changes.avatar_url = uploaded;
+      }
       const result = await update({ variables: { id: profile.user_id, changes } });
-      if (result.data?.update_users?.affected_rows !== 1) return setError("Profile was not updated.");
+      if (result.data?.update_users?.affected_rows !== 1) throw Error("Profile was not updated.");
     } catch (error) {
+      if (uploaded) void removePhoto(getToken, uploaded);
+      if (draft?.file && !uploaded) return setError("Photo upload failed. Try again or choose another photo.");
       return setError(error.graphQLErrors?.[0]?.extensions?.code === "constraint-violation"
         ? "This username is taken. Try another." : "Could not update your profile.");
+    } finally {
+      setSaving(false);
     }
+    if (isAvatar(profile.avatar_url) && profile.avatar_url !== changes.avatar_url) {
+      void removePhoto(getToken, profile.avatar_url);
+    }
+    setDraft(null);
     onClose();
     setStatus("Profile saved.");
     await refetch().catch(() => setStatus("Saved. Reload to see your changes."));
@@ -103,13 +130,16 @@ export default function ProfileTools({ profile, refetch, publicPath, editing, on
           <form className="editor" onSubmit={save}>
             <h2 id="profile-title">Edit public profile</h2>
             <div className="profile-fields">
+              <PhotoField label="Public profile" src={draft?.src ?? profile.avatar_url}
+                change={(src, file) => setDraft({ src, file })}
+                busy={busy} setBusy={setBusy} saving={saving} />
+              <small>This photo appears on your public wish list.</small>
               <ProfileNames profile={profile} />
-              <label>Photo URL<input type="url" name="avatar_url" pattern="https://.+" placeholder="https://" defaultValue={profile.avatar_url || ""} /></label>
               {error && <small role="alert">{error}</small>}
             </div>
             <div className="actions">
               <button type="button" disabled={loading} onClick={closeEditor}>Cancel</button>
-              <button type="submit" disabled={loading}>Save profile</button>
+              <button type="submit" disabled={loading}>{saving ? "Saving..." : "Save profile"}</button>
             </div>
           </form>
         </Dialog>

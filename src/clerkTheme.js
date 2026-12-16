@@ -20,6 +20,13 @@ const form = {
   },
 };
 
+const menuAction = {
+  minHeight: "44px", padding: "10px 14px", border: 0, borderRadius: "12px",
+  gap: "12px", color: "var(--text)", font: "600 .875rem system-ui",
+  "& svg": { color: "var(--primary)", width: "18px", height: "18px" },
+  "&:hover, &:focus-visible": { backgroundColor: "var(--icon-hover)" },
+};
+
 export const appearance = {
   variables: {
     fontFamily: "system-ui, sans-serif",
@@ -34,7 +41,13 @@ export const appearance = {
       userButtonPopoverCard: {
         width: "min(292px, calc(100vw - 32px))", borderRadius: "20px", boxShadow: shadow,
       },
-      userButtonPopoverActionButton: { minHeight: "40px", paddingBlock: "10px", "&:hover": { backgroundColor: "var(--icon-hover)" } },
+      userButtonPopoverMain: { background: "var(--surface)", boxShadow: "none" },
+      userPreview: { background: "var(--field-background)", padding: "16px 20px" },
+      userPreviewMainIdentifierText: { fontWeight: 700, color: "var(--primary)" },
+      userPreviewSecondaryIdentifier: { color: "var(--text)" },
+      userButtonPopoverActions: { padding: "8px", gap: "2px", border: 0 },
+      userButtonPopoverCustomItemButton: menuAction,
+      userButtonPopoverActionButton: menuAction,
       userButtonPopoverActionButtonIcon: { color: "var(--primary)" },
       userButtonPopoverActionButtonText: { fontSize: ".875rem", fontWeight: 600 },
     },

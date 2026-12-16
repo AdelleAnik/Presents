@@ -59,3 +59,30 @@ test('stores authenticated uploads and only the owner can remove an unused photo
   used = false;
   assert.equal((await run('DELETE', url, 'owner')).status, 204);
 });
+
+test('avatars require a public profile reference and cannot be deleted while in use', async t => {
+  let visible = false;
+  t.mock.method(global, 'fetch', async (url, options) => {
+    if (url === env.REACT_APP_HASURA_URL) {
+      const { query, variables } = JSON.parse(options.body);
+      if (query.includes('PhotoOwner')) {
+        return Response.json({ data: { users: [{ user_id: options.headers.Authorization === 'Bearer owner' ? 7 : 9 }] } });
+      }
+      assert.match(query, /users.*avatar_url/);
+      assert.match(variables.url, /^\/api\/photo\?id=avatar-/);
+      return Response.json({ data: { users: visible ? [{}] : [], presents: [{}] } });
+    }
+    if (!options.body) return new Response(jpeg);
+    return Response.json({ public_id: options.body.get('public_id'), type: 'authenticated' });
+  });
+  const response = await run('POST', '/api/photo?kind=avatar', 'owner', jpeg);
+  const { url } = await response.json();
+  assert.match(url, /^\/api\/photo\?id=avatar-[a-f0-9]{24}-[a-f0-9]{32}$/);
+  assert.equal((await run('GET', url)).status, 404);
+  visible = true;
+  assert.equal((await run('GET', url)).status, 200);
+  assert.equal((await run('DELETE', url, 'owner')).status, 409);
+  visible = false;
+  assert.equal((await run('DELETE', url, 'other')).status, 403);
+  assert.equal((await run('DELETE', url, 'owner')).status, 204);
+});

@@ -54,7 +54,9 @@ export async function photo(request, env) {
   if (method !== 'GET' && !token?.startsWith('Bearer ')) return reply(401);
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET || !env.REACT_APP_HASURA_URL) return reply(503);
   let key = url.searchParams.get('id');
-  if (method !== 'POST' && !/^[a-f0-9]{24}-[a-f0-9]{32}$/.test(key)) return reply(400);
+  const avatar = method === 'POST' ? url.searchParams.get('kind') === 'avatar' : key?.startsWith('avatar-');
+  const prefix = avatar ? 'avatar-' : '';
+  if (method !== 'POST' && !/^(?:avatar-)?[a-f0-9]{24}-[a-f0-9]{32}$/.test(key)) return reply(400);
   try {
     let owner;
     if (token) {
@@ -71,26 +73,29 @@ export async function photo(request, env) {
       const file = await request.blob();
       if (file.size > limit) return reply(413);
       if (Buffer.from(await file.slice(0, 3).arrayBuffer()).toString('hex') !== 'ffd8ff') return reply(415);
-      key = owner + '-' + randomUUID().replaceAll('-', '');
+      key = prefix + owner + '-' + randomUUID().replaceAll('-', '');
       const result = await cloud(env, 'upload', 'presents/' + key, file);
       if (result.public_id !== 'presents/' + key || result.type !== 'authenticated') return reply(502);
       return Response.json({ url: '/api/photo?id=' + key }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    const mine = owner && key.startsWith(owner + '-');
+    const mine = owner && key.startsWith(prefix + owner + '-');
     if (method === 'DELETE' && !mine) return reply(403);
     if (!mine || method === 'DELETE') {
       // Guests only see rows allowed by anonymous SELECT. Only delete unreferenced images.
       const data = await query(env, mine ? token : null,
-        'query PhotoReference($url: String!) { presents(where: {image_url: {_eq: $url}}, limit: 1) { image_url } }',
+        avatar
+          ? 'query AvatarReference($url: String!) { users(where: {avatar_url: {_eq: $url}}, limit: 1) { avatar_url } }'
+          : 'query PhotoReference($url: String!) { presents(where: {image_url: {_eq: $url}}, limit: 1) { image_url } }',
         { url: '/api/photo?id=' + key });
-      if (!Array.isArray(data?.presents)) return reply(403);
+      const references = avatar ? data?.users : data?.presents;
+      if (!Array.isArray(references)) return reply(403);
       if (method === 'DELETE') {
-        if (data.presents.length) return reply(409);
+        if (references.length) return reply(409);
         await cloud(env, 'destroy', 'presents/' + key);
         return reply(204);
       }
-      if (!data.presents.length) return reply(404);
+      if (!references.length) return reply(404);
     }
     return await deliver(env, 'presents/' + key);
   } catch {
