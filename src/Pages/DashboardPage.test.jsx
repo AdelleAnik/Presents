@@ -415,3 +415,32 @@ test.each([false, true])("replaces a legacy link with the saved name (taken: %s)
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "New Name" } });
   expect(screen.getByLabelText("Username")).toHaveValue("newname");
 });
+
+test("reuses a photo across category navigation and releases it on leaving the list", async () => {
+  const image_url = "/api/photo?id=" + "a".repeat(24) + "-" + "b".repeat(32);
+  const fetchPhoto = vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(["photo"]) });
+  const revoke = vi.fn();
+  const original = URL;
+  vi.stubGlobal("URL", class extends original {
+    static createObjectURL() { return "blob:gift"; }
+    static revokeObjectURL = revoke;
+  });
+  vi.stubGlobal("fetch", fetchPhoto);
+  try {
+    const { unmount } = render(<MockedProvider mocks={[]}>
+      <MemoryRouter><Homepage profile={{ ...profile, gifts: [{ ...profile.gifts[0], image_url }] }} /></MemoryRouter>
+    </MockedProvider>);
+    const photo = () => document.querySelector('img[src="blob:gift"]');
+    await waitFor(() => expect(photo()).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Books"));
+    expect(photo()).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Categories/));
+    expect(photo()).toBeInTheDocument();
+    expect(fetchPhoto).toHaveBeenCalledTimes(1);
+    expect(revoke).not.toHaveBeenCalled();
+    unmount();
+    expect(revoke).toHaveBeenCalledWith("blob:gift");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -1,26 +1,47 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/clerk-react";
 import GiftIcon from "@mui/icons-material/CardGiftcard";
 import { isPhoto, loadPhoto } from "../utils/photos";
 
+const PhotoCache = createContext(null);
+
+// Keep downloads across category navigation, but never across profiles or sessions.
+export function GiftPhotos({ children }) {
+  const photos = useMemo(() => new Map(), []);
+  useEffect(() => () => {
+    for (const entry of photos.values()) {
+      entry.controller.abort();
+      if (entry.url) URL.revokeObjectURL(entry.url);
+    }
+    photos.clear();
+  }, [photos]);
+  return <PhotoCache.Provider value={photos}>{children}</PhotoCache.Provider>;
+}
+
 function UploadedPhoto({ src, ...props }) {
   const { getToken, isSignedIn } = useAuth();
-  const [preview, setPreview] = useState(null);
+  const photos = useContext(PhotoCache);
+  const [preview, setPreview] = useState(() => photos?.get(src)?.url);
   useEffect(() => {
-    if (!isSignedIn) return;
-    const controller = new AbortController();
-    let url;
-    loadPhoto(getToken, src, controller.signal).then(blob => {
-      if (controller.signal.aborted) return;
-      url = URL.createObjectURL(blob);
-      setPreview(url);
-    }).catch(() => { /* Show the placeholder on failure. */ });
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [src, isSignedIn, getToken]);
-  return <ImageWithFallback src={isSignedIn ? preview : src} {...props} />;
+    if (!photos) return;
+    let entry = photos.get(src);
+    if (!entry) {
+      const controller = new AbortController();
+      entry = { controller };
+      photos.set(src, entry);
+      entry.ready = loadPhoto(isSignedIn ? getToken : null, src, controller.signal).then(blob => {
+        if (!controller.signal.aborted) entry.url = URL.createObjectURL(blob);
+      }).catch(() => {
+        if (photos.get(src) === entry) photos.delete(src);
+      });
+    }
+    let active = true;
+    entry.ready.then(() => {
+      if (active && entry.url) setPreview(entry.url);
+    });
+    return () => { active = false; };
+  }, [photos, src, isSignedIn, getToken]);
+  return <ImageWithFallback src={photos ? preview : src} {...props} />;
 }
 
 function ImageWithFallback({ src, alt = "", style }) {

@@ -1,3 +1,4 @@
+import { GiftPhotos } from "../Components/GiftImage";
 import { removePhoto } from '../utils/photos';
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import React, { useEffect, useRef, useState } from "react";
@@ -58,8 +59,12 @@ function Homepage(props) {
     setParams(next, { replace: true });
   }
 
-  return <GiftList key={key} {...props} selectedCategory={selectedCategory}
-    openCategory={openCategory} backToCategories={backToCategories} initialHighlight={state?.giftId} />;
+  return (
+    <GiftPhotos key={props.profile.user_id ?? props.profile.username}>
+      <GiftList key={key} {...props} selectedCategory={selectedCategory}
+        openCategory={openCategory} backToCategories={backToCategories} initialHighlight={state?.giftId} />
+    </GiftPhotos>
+  );
 }
 
 function GiftList({ getToken, profile, refetch, readOnly = false, selectedCategory, openCategory, backToCategories, initialHighlight }) {

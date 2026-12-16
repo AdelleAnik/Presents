@@ -53,6 +53,9 @@ export async function removePhoto(getToken, url) {
 
 export async function loadPhoto(getToken, url, signal) {
   if (!isPhoto(url)) throw Error('Invalid photo reference');
-  const response = await request(getToken, 'GET', url, undefined, signal);
+  const response = getToken
+    ? await request(getToken, 'GET', url, undefined, signal)
+    : await fetch(url, { signal, redirect: 'error', credentials: 'omit' });
+  if (!response.ok) throw Error('Photo unavailable');
   return response.blob();
 }
