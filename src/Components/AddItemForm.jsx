@@ -2,6 +2,9 @@ import ProductLink from './ProductLink';
 import React, { useState } from 'react';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
 import { Switch, FormControlLabel, Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import CancelRounded from '@mui/icons-material/CancelRounded';
+import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { motion } from 'framer-motion';
 import './AddItemForm.css';
@@ -32,6 +35,50 @@ export const UPDATE_PRESENT = gql`
   }
 `;
 
+const fieldStyles = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '12px',
+    backgroundColor: '#fdf6fd',
+    '&:not(.Mui-error) fieldset': {
+      borderColor: '#ce93d8',
+    },
+    '&:not(.Mui-error):hover fieldset': {
+      borderColor: '#ab47bc',
+    },
+    '&.Mui-focused:not(.Mui-error) fieldset': {
+      borderColor: '#7e57c2',
+      boxShadow: '0 0 0 2px rgba(126, 87, 194, 0.1)',
+    },
+  },
+  '& .MuiInputLabel-root:not(.Mui-error)': {
+    fontWeight: 'bold',
+    color: '#9c27b0',
+  },
+};
+
+const labels = {
+  name: 'Name',
+  price: 'Price (optional)',
+  description: 'Description (optional)',
+  image_url: 'Image URL',
+  url: 'Product link (optional)',
+};
+
+const productLink = /^https?:\/\/([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?([/?#][^\s\\\x00-\x1f\x7f]*)?$/i;
+
+function validateGift({ name, category, price, url }) {
+  const errors = {};
+  if (!/[^\s\u200b\x00-\x1f\x7f]/.test(name)) errors.name = 'Please add a name';
+  if (!/[^\s\u200b\x00-\x1f\x7f]/.test(category)) errors.category = 'Please add a category';
+  if (price.trim() && !/^\d+([.,]\d{1,2})?$/.test(price.trim())) {
+    errors.price = 'Enter a price in CAD, for example 24.99';
+  }
+  if (url.trim() && !productLink.test(url.trim())) {
+    errors.url = 'Enter a store link like https://example.com/product';
+  }
+  return errors;
+}
+
 function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
   const isEditMode = Boolean(initialData?.id);
   const [formData, setFormData] = useState({
@@ -45,6 +92,28 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
 
   const [isPublic, setIsPublic] = useState(initialData?.is_public === true);
   const [saving, setSaving] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const errors = validateGift(formData);
+
+  function validationProps(field, inputProps = {}) {
+    const message = submitted && errors[field];
+    const filled = formData[field].trim() && !errors[field];
+    const status = message
+      ? <CancelRounded color="error" fontSize="small" />
+      : filled && <CheckCircleRounded color="success" fontSize="small" />;
+    return {
+      required: field === 'name' || field === 'category',
+      error: Boolean(message),
+      helperText: message || (field === 'image_url' ? 'Optional. Use a direct image link, or leave blank.' : undefined),
+      InputProps: {
+        ...inputProps,
+        endAdornment: status || inputProps.endAdornment
+          ? <>{status}{inputProps.endAdornment}</>
+          : null,
+      },
+    };
+  }
+
   const client = useApolloClient();
   const [addPresent] = useMutation(ADD_PRESENT);
   const [updatePresent] = useMutation(UPDATE_PRESENT);
@@ -97,18 +166,19 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const missingFields = Object.entries(formData).filter(([key, value]) => !['description', 'image_url'].includes(key) && !value.trim());
-    if (missingFields.length > 0) {
-      alert(`Please fill out all fields: ${missingFields.map(([key]) => key).join(', ')}`);
-      return;
-    }
-
     if (saving) return;
-    if (!/^https?:\/\//i.test(formData.url)) {
-      alert('Please enter a link starting with https:// or http://');
+    setSubmitted(true);
+    if (Object.keys(errors).length) {
+      const first = Array.from(e.currentTarget.elements).find(input => errors[input.name]);
+      first?.focus();
       return;
     }
-    const fields = { ...formData, is_public: isPublic };
+    const fields = {
+      ...formData,
+      url: formData.url.trim(),
+      price: formData.price.trim().replace(',', '.'),
+      is_public: isPublic,
+    };
     const button = e.currentTarget.querySelector('button[type="submit"]');
     setSaveError('');
     setSaving(true);
@@ -167,6 +237,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
       }}
     >
       <motion.form
+        noValidate
         onSubmit={handleSubmit}
         initial={{ scale: 1 }}
         animate={{ scale: 1 }}
@@ -217,7 +288,14 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
-          {!isEditMode && <ProductLink formData={formData} setFormData={setFormData} saving={saving} />}
+          {!isEditMode && (
+            <ProductLink
+              formData={formData}
+              setFormData={setFormData}
+              saving={saving}
+              validation={validationProps('url')}
+            />
+          )}
           <Grid container spacing={1.5}>
             {Object.keys(formData).filter(key => isEditMode || key !== "url").map((field) => (
               <Grid item xs={12} sm={12} key={field}>
@@ -225,6 +303,17 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                   <FormControl fullWidth variant="outlined">
                     <Autocomplete
                       freeSolo
+                      disableClearable={!formData.category.trim()}
+                      clearIcon={<BackspaceOutlined fontSize="small" />}
+                      sx={{
+                        '& .MuiOutlinedInput-root > .MuiSvgIcon-root': {
+                          position: 'absolute', right: 14, pointerEvents: 'none',
+                        },
+                        '& .MuiOutlinedInput-root .MuiAutocomplete-endAdornment': { right: 38 },
+                        '& .MuiOutlinedInput-root.MuiAutocomplete-inputRoot': {
+                          paddingRight: formData.category.trim() ? '68px' : '38px',
+                        },
+                      }}
                       options={categories}
                       value={formData.category}
                       onChange={handleCategoryChange}
@@ -279,31 +368,13 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                           variant="outlined"
                           name="category"
                           onChange={handleChange}
-                          sx={{
-                            '& .MuiOutlinedInput-root': {
-                              borderRadius: '12px',
-                              backgroundColor: '#fdf6fd',
-                              '& fieldset': {
-                                borderColor: '#ce93d8',
-                              },
-                              '&:hover fieldset': {
-                                borderColor: '#ab47bc',
-                              },
-                              '&.Mui-focused fieldset': {
-                                borderColor: '#7e57c2',
-                                boxShadow: '0 0 0 2px rgba(126, 87, 194, 0.1)',
-                              },
-                            },
-                            '& .MuiInputLabel-root': {
-                              fontWeight: 'bold',
-                              color: '#9c27b0',
-                            },
-                          }}
+                          {...validationProps('category', params.InputProps)}
+                          sx={fieldStyles}
                         />
                       )}
 
                     />
-                    <Typography
+                    {!(submitted && errors.category) && <Typography
                       variant="caption"
                       sx={{
                         mt: 1,
@@ -313,40 +384,19 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                         textAlign: 'left',
                       }}
                     >
-                      💡 You can type to create a new category or select from the list.
-                    </Typography>
-
-
+                      💡 Type to create a new category or select from the list.
+                    </Typography>}
                   </FormControl>
                 ) : (
                   <TextField
                     fullWidth
-                    helperText={field === 'image_url' ? 'Optional. Use a direct image link, or leave blank.' : undefined}
-                    label={field === 'description' ? 'Description (optional)' : field === 'image_url' ? 'Image URL' : field.charAt(0).toUpperCase() + field.slice(1)}
+                    {...validationProps(field)}
+                    label={labels[field]}
                     name={field}
                     value={formData[field]}
                     onChange={handleChange}
                     variant="outlined"
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        borderRadius: '12px',
-                        backgroundColor: '#fdf6fd',
-                        '& fieldset': {
-                          borderColor: '#ce93d8',
-                        },
-                        '&:hover fieldset': {
-                          borderColor: '#ab47bc',
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: '#7e57c2',
-                          boxShadow: '0 0 0 2px rgba(126, 87, 194, 0.1)',
-                        },
-                      },
-                      '& .MuiInputLabel-root': {
-                        fontWeight: 'bold',
-                        color: '#9c27b0',
-                      },
-                    }}
+                    sx={fieldStyles}
                   />
 
                 )}
