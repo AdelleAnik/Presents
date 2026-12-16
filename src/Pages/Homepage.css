@@ -1,7 +1,6 @@
-body { background: linear-gradient(to right, #ffafbd, #bce6eb); }
 .wishlist { max-width: 1000px; margin: 0 auto 36px; text-align: center; }
 .wishlist h1 {
-  color: #771c78;
+  color: var(--wishlist-title);
   font-size: clamp(1.8rem, 4vw, 2.8rem);
   letter-spacing: -.045em;
   line-height: 1.15;
@@ -10,26 +9,26 @@ body { background: linear-gradient(to right, #ffafbd, #bce6eb); }
 }
 .filters, .result-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px auto; }
 .filters label, .filters select, .result-bar button {
-  border: 1px solid #ffffffb3;
-  background: #ffffffdb;
+  border: 1px solid var(--filter-border);
+  background: var(--filter-background);
   padding: 0 14px;
   min-height: 46px;
   border-radius: 24px;
   font: 600 .9rem system-ui;
-  color: #632967;
+  color: var(--filter-text);
 }
 .filters label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.filters input { width: 100%; min-width: 0; font: 1rem system-ui; background: none; border: none; color: #35213f; }
+.filters input { width: 100%; min-width: 0; font: 1rem system-ui; background: none; border: none; color: var(--text); }
 .filters input:focus { outline: none; }
-.filters label:focus-within { outline: 2px solid #762580; }
+.filters label:focus-within { outline: 2px solid var(--primary); }
 .filters select, .result-bar button { cursor: pointer; }
 .result-bar strong { margin-right: auto; overflow-wrap: anywhere; }
 .categories, .gift-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .category-card, .gift-grid > div {
   border: 0;
-  background: white;
+  background: var(--surface);
   border-radius: 22px;
-  box-shadow: 0 8px 24px #57254e14;
+  box-shadow: 0 8px 24px var(--card-shadow);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -39,12 +38,12 @@ body { background: linear-gradient(to right, #ffafbd, #bce6eb); }
   padding: 18px 10px;
   gap: 4px;
   font: 500 .9rem system-ui;
-  color: #775d7a;
+  color: var(--category-count);
   cursor: pointer;
 }
-.category-card strong { font-size: 1.12rem; color: #802878; }
+.category-card strong { font-size: 1.12rem; color: var(--category-title); }
 .category-card img, .category-card .gift-placeholder { width: 100%; height: 94px; object-fit: contain; margin-bottom: 8px; }
-.wishlist .gift-placeholder { color: #ba70b0; }
+.wishlist .gift-placeholder { color: var(--placeholder); }
 @media (max-width: 850px) {
   .categories, .gift-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 }

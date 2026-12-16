@@ -1,3 +1,4 @@
+import ThemePicker from "../themes/ThemePicker";
 import Homepage from "./Homepage";
 import ListLoader from "../Components/ListLoader";
 import { Link, useParams } from "react-router-dom";
@@ -41,6 +42,7 @@ export default function PublicProfilePage() {
     <main className="shell">
       <header className="topbar">
         <Link className="brand" to="/">Presents</Link>
+        <ThemePicker />
         <Link to="/dashboard">My list</Link>
       </header>
       <div className="tools">

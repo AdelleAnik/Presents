@@ -12,12 +12,12 @@
 .card-link:only-child { padding-top: 20px; }
 .card-link img, .card-link .gift-placeholder { width: 100%; height: 185px; object-fit: contain; }
 .card-content { flex: 1; display: flex; flex-direction: column; gap: 5px; text-align: left; margin-top: 15px; }
-.card-content small { color: #8a3583; font-weight: 650; }
-.card-content span { font-size: .9rem; color: #685769; }
-.card-content b { margin-top: auto; padding-top: 8px; color: #752474; }
+.card-content small { color: var(--gift-category); font-weight: 650; }
+.card-content span { font-size: .9rem; color: var(--gift-description); }
+.card-content b { margin-top: auto; padding-top: 8px; color: var(--gift-price); }
 .card-actions, .visibility { position: absolute; top: 10px; }
-.visibility { left: 12px; padding: 7px 9px; color: #71206e; background: #fbedf7; border-radius: 18px; font-size: .78rem; }
+.visibility { left: 12px; padding: 7px 9px; color: var(--badge-text); background: var(--badge-background); border-radius: 18px; font-size: .78rem; }
 .card-actions { right: 8px; display: flex; gap: 4px; }
-.card-actions button { display: grid; place-items: center; border-radius: 50%; width: 36px; height: 36px; border: none; background: #f8f4f9; color: #622870; cursor: pointer; }
-.card-actions button:hover { background: #ffe0ee; }
-.highlighted { border-radius: 22px; outline: 3px solid #92298d; box-shadow: 0 0 24px #92298d66; }
+.card-actions button { display: grid; place-items: center; border-radius: 50%; width: 36px; height: 36px; border: none; background: var(--icon-background); color: var(--link); cursor: pointer; }
+.card-actions button:hover { background: var(--icon-hover); }
+.highlighted { border-radius: 22px; outline: 3px solid var(--highlight); box-shadow: 0 0 24px var(--highlight-glow); }

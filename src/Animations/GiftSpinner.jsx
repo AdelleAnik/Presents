@@ -114,9 +114,9 @@ function GiftSpinner({ presents, goToGift }) {
                     width: 220,
                     height: itemHeight,
                     overflow: 'hidden',
-                    border: '5px solid #ce93d8',
+                    border: '5px solid var(--field-border)',
                     borderRadius: '12px',
-                    backgroundColor: '#fce4ec',
+                    backgroundColor: 'var(--badge-background)',
                     margin: '0 auto',
                     position: 'relative',
                 }}
@@ -161,11 +161,11 @@ function GiftSpinner({ presents, goToGift }) {
                     px: 4,
                     py: 1,
                     borderRadius: '999px',
-                    background: 'linear-gradient(90deg, #ba68c8, #f06292)',
-                    color: 'white',
+                    background: 'var(--toggle-on)',
+                    color: 'var(--on-primary)',
                     fontWeight: 'bold',
                     '&:hover': {
-                        background: 'linear-gradient(90deg, #ab47bc, #ec407a)',
+                        background: 'var(--accent-hover)',
                     },
                 }}
             >
@@ -182,13 +182,13 @@ function GiftSpinner({ presents, goToGift }) {
                         sx={{
                             mt: 1,
                             borderRadius: '20px',
-                            backgroundColor: '#64b5f6',
-                            color: 'white',
+                            backgroundColor: 'var(--primary)',
+                            color: 'var(--on-primary)',
                             fontWeight: 'bold',
                             px: 3,
                             textTransform: 'none',
                             '&:hover': {
-                                backgroundColor: '#42a5f5',
+                                backgroundColor: 'var(--accent-hover)',
                             }
                         }}
                     >

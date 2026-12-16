@@ -1,3 +1,4 @@
+import ThemePicker from "../themes/ThemePicker";
 import { useEffect, useRef, useState } from "react";
 import Homepage from "./Homepage";
 import { gql, useMutation, useQuery } from "@apollo/client";
@@ -61,6 +62,7 @@ export default function DashboardPage() {
     <main className="shell">
       <header className="topbar">
         <Link className="brand" to="/">Presents</Link>
+        <ThemePicker />
         <UserButton />
       </header>
       {loading ? <ListLoader>Loading your wish list…</ListLoader> : error ? (

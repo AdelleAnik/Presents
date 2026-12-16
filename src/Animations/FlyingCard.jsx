@@ -47,7 +47,7 @@ function FlyingCard({ flyCard, onComplete }) {
                 left: from.left,
                 width: 160,
                 height: 80,
-                background: "linear-gradient(135deg, #fff0f5, #ffe0ec)",
+                background: "var(--badge-background)",
                 borderRadius: 16,
                 boxShadow: "0 8px 20px rgba(240, 98, 146, 0.3)",
                 zIndex: 1600,

@@ -1,0 +1,49 @@
+.theme-trigger, .theme-dialog button {
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font: 650 .9rem system-ui;
+  border: 0;
+  border-radius: 24px;
+  padding: 10px 14px;
+  background: var(--action-background);
+}
+.theme-trigger { margin-left: auto; padding: 11px; }
+.theme-trigger:hover, .theme-dialog button:hover { background: var(--icon-hover); }
+.theme-dialog .MuiDialog-paper {
+  margin: 14px;
+  max-height: calc(100dvh - 28px);
+  width: 380px;
+  box-sizing: border-box;
+  padding: clamp(16px, 5vw, 24px);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 24px;
+  gap: 18px;
+}
+.theme-heading, .theme-modes { display: flex; align-items: center; justify-content: space-between; }
+.theme-heading h2 { margin: 0; color: var(--primary); letter-spacing: -.04em; }
+.theme-heading button { padding: 8px; background: var(--icon-background); }
+.theme-modes { padding: 4px; border-radius: 30px; background: var(--icon-background); }
+.theme-modes button { flex: 1; padding-inline: 4px; background: transparent; }
+.theme-modes button[aria-pressed=true] { background: var(--primary); color: var(--on-primary); }
+.theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.theme-grid button {
+  border-radius: 16px;
+  border: 1px solid var(--editor-border);
+  padding: 6px 6px 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  text-indent: 5px;
+  line-height: 20px;
+  color: var(--text);
+}
+.theme-grid button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--primary); background: var(--soft, var(--badge-background)); color: var(--primary); }
+.theme-sample { grid-column: 1 / -1; display: flex; align-items: center; height: clamp(36px, 8vh, 62px); padding-left: 12px; border-radius: 11px; }
+.theme-sample i { width: 22px; height: 22px; border: 2px solid white; border-radius: 50%; }
+.theme-sample i + i { margin-left: -6px; }
+.theme-dialog small { text-align: center; color: var(--gift-description); }

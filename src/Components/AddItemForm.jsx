@@ -39,21 +39,21 @@ export const UPDATE_PRESENT = gql`
 const fieldStyles = {
   '& .MuiOutlinedInput-root': {
     borderRadius: '12px',
-    backgroundColor: '#fdf6fd',
+    backgroundColor: 'var(--field-background)',
     '&:not(.Mui-error) fieldset': {
-      borderColor: '#ce93d8',
+      borderColor: 'var(--field-border)',
     },
     '&:not(.Mui-error):hover fieldset': {
-      borderColor: '#ab47bc',
+      borderColor: 'var(--field-hover)',
     },
     '&.Mui-focused:not(.Mui-error) fieldset': {
-      borderColor: '#7e57c2',
+      borderColor: 'var(--field-focus)',
       boxShadow: '0 0 0 2px rgba(126, 87, 194, 0.1)',
     },
   },
   '& .MuiInputLabel-root:not(.Mui-error)': {
     fontWeight: 'bold',
-    color: '#9c27b0',
+    color: 'var(--field-label)',
   },
 };
 
@@ -266,7 +266,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
         }}
         whileHover={{ boxShadow: '0 0 25px rgba(124, 77, 255, 0.3)' }}
         style={{
-          backgroundColor: 'white',
+          backgroundColor: 'var(--surface)',
           padding: '20px',
           borderRadius: '16px',
           width: '100%',
@@ -289,7 +289,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
             textAlign="center"
             sx={{
               fontWeight: 'bold',
-              background: 'linear-gradient(90deg, #ff6ec4, #7873f5)',
+              background: 'var(--form-title)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               textShadow: '0 1px 2px rgba(0,0,0,0.1)',
@@ -348,14 +348,14 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                             margin: '4px 8px',
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            backgroundColor: props['aria-selected'] ? '#f3e5f5' : 'transparent',
+                            backgroundColor: props['aria-selected'] ? 'var(--field-selected)' : 'transparent',
                             transition: 'background-color 0.2s ease',
                           }}
                           onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#fce4ec';
+                            e.currentTarget.style.backgroundColor = 'var(--option-hover)';
                           }}
                           onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = props['aria-selected'] ? '#f3e5f5' : 'transparent';
+                            e.currentTarget.style.backgroundColor = props['aria-selected'] ? 'var(--field-selected)' : 'transparent';
                           }}
                         >
                           <span>{option}</span>
@@ -373,12 +373,12 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
 
                       ListboxProps={{
                         style: {
-                          backgroundColor: '#fdf6fd',
+                          backgroundColor: 'var(--field-background)',
                           borderRadius: '12px',
                           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
                           padding: '6px 0',
                           fontSize: '0.95rem',
-                          color: '#444',
+                          color: 'var(--option-text)',
                         }
                       }}
                       renderInput={(params) => (
@@ -399,7 +399,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
                       sx={{
                         mt: 1,
                         fontSize: '0.8rem',
-                        color: '#9c27b0', // a nice purple from your theme
+                        color: 'var(--field-label)',
                         fontStyle: 'italic',
                         textAlign: 'left',
                       }}
@@ -440,14 +440,14 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
               borderRadius: '999px',
               padding: '8px 24px',
               fontWeight: 'bold',
-              color: '#ab47bc',
-              borderColor: '#ab47bc',
+              color: 'var(--field-hover)',
+              borderColor: 'var(--field-hover)',
               backgroundColor: 'transparent',
               transition: 'all 0.3s ease',
               '&:hover': {
-                backgroundColor: '#f3e5f5',
-                borderColor: '#9c27b0',
-                color: '#9c27b0',
+                backgroundColor: 'var(--field-selected)',
+                borderColor: 'var(--field-label)',
+                color: 'var(--field-label)',
                 boxShadow: '0 0 8px rgba(156, 39, 176, 0.2)',
               }
             }}
@@ -461,14 +461,14 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
             disabled={saving}
             variant="contained"
             sx={{
-              backgroundColor: '#f06292',
+              backgroundColor: 'var(--accent)',
               borderRadius: '999px',
               padding: '8px 24px',
               fontWeight: 'bold',
-              color: 'white',
+              color: 'var(--on-accent)',
               boxShadow: '0 4px 10px rgba(240, 98, 146, 0.4)',
               '&:hover': {
-                backgroundColor: '#ec407a',
+                backgroundColor: 'var(--accent-hover)',
                 boxShadow: '0 6px 14px rgba(240, 98, 146, 0.5)',
               }
             }}
@@ -492,11 +492,11 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
               borderRadius: 4,
               p: 3,
               boxShadow: 6,
-              background: 'linear-gradient(135deg, #ffffff 0%, #f9f9f9 100%)',
+              background: 'var(--surface)',
             },
           }}
         >
-          <DialogTitle sx={{ fontWeight: 'bold', color: '#d32f2f' }}>
+          <DialogTitle sx={{ fontWeight: 'bold', color: 'error.main' }}>
             ⚠️ Confirm Deletion
           </DialogTitle>
 

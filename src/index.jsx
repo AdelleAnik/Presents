@@ -1,3 +1,4 @@
+import ThemeSettings, { useSettings } from "./themes/ThemeSettings";
 import { appearance, localization } from './clerkTheme';
 import React, { useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -30,11 +31,26 @@ function SessionApollo({ getToken, isSignedIn, children }) {
   return <ApolloProvider client={client}>{children}</ApolloProvider>;
 }
 
-const root = createRoot(document.getElementById('root'));
-root.render(
-  <ClerkProvider publishableKey={clerkPubKey} appearance={appearance} localization={localization}>
-    <ApolloWithAuth>
-      <App />
-    </ApolloWithAuth>
-  </ClerkProvider>
+function Services() {
+  const { colors, dark } = useSettings();
+  const themedAppearance = useMemo(() => ({
+    ...appearance,
+    variables: {
+      ...appearance.variables, colorPrimary: colors.primary, colorText: colors.text,
+      colorBackground: colors.surface, colorInputBackground: colors.surface,
+      colorInputText: colors.text, colorTextOnPrimaryBackground: colors.surface,
+      colorTextSecondary: dark ? '#dbd7e2' : '#605969',
+    },
+  }), [colors, dark]);
+  return (
+    <ClerkProvider publishableKey={clerkPubKey} appearance={themedAppearance} localization={localization}>
+      <ApolloWithAuth>
+        <App />
+      </ApolloWithAuth>
+    </ClerkProvider>
+  );
+}
+
+createRoot(document.getElementById('root')).render(
+  <ThemeSettings><Services /></ThemeSettings>
 );

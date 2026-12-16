@@ -119,7 +119,7 @@ export default function ProductLink({ formData, setFormData, saving, validation,
           {status === 'failed' ? <>
             Could not read this store. Enter details manually or{' '}
             <Button type="button" disabled={saving} onClick={() => fill(formData.url.trim())}
-              sx={{ p: 0, minWidth: 0, color: '#86288e', textTransform: 'none', font: 'inherit', fontWeight: 700 }}>
+              sx={{ p: 0, minWidth: 0, color: 'var(--retry)', textTransform: 'none', font: 'inherit', fontWeight: 700 }}>
               Try again
             </Button>
           </> : status === 'loading' ? 'Looking up product…' : message || 'Paste a product link to autofill details.'}

@@ -206,11 +206,11 @@ function GiftList({ profile, refetch, readOnly = false, selectedCategory, openCa
         <Fab aria-label="Add gift"
           onClick={() => setShowForm(true)}
           sx={{
-            backgroundColor: '#f06292',
-            color: '#fff',
+            backgroundColor: 'var(--accent)',
+            color: 'var(--on-accent)',
             boxShadow: '0 4px 12px rgba(240, 98, 146, 0.4)', // soft pink shadow
             '&:hover': {
-              backgroundColor: '#ec407a',
+              backgroundColor: 'var(--accent-hover)',
               boxShadow: '0 6px 14px rgba(240, 98, 146, 0.6)', // glow on hover
             }
           }}

@@ -5,25 +5,23 @@ const form = {
     rootBox: { width: "100%", minWidth: 0 },
     cardBox: { width: "100%", maxWidth: "100%", borderRadius: "24px", boxShadow: shadow },
     card: { padding: "clamp(20px, 6vw, 36px)", gap: "24px" },
-    headerTitle: { color: "#682070", fontSize: "1.55rem", fontWeight: 750, letterSpacing: "-.035em" },
-    headerSubtitle: { fontSize: ".94rem", color: "#725b76" },
+    headerTitle: { color: "var(--brand)", fontSize: "1.55rem", fontWeight: 750, letterSpacing: "-.035em" },
+    headerSubtitle: { fontSize: ".94rem", color: "var(--gift-description)" },
     socialButtonsBlockButton: { minHeight: "46px", borderRadius: "14px" },
     socialButtonsBlockButtonText: { fontSize: ".94rem", fontWeight: 600 },
     formFieldInput: { minHeight: "46px", borderRadius: "12px", fontSize: "16px" },
     formButtonPrimary: {
       minHeight: "46px", borderRadius: "24px", fontSize: ".96rem", fontWeight: 700,
-      background: "linear-gradient(105deg, #762580, #a52c73)",
+      background: "var(--primary)",
       boxShadow: "0 5px 14px #76258026",
-      "&:hover": { background: "#682070" },
+      "&:hover": { background: "var(--brand)" },
     },
-    footerActionLink: { color: "#762580", fontWeight: 700 },
+    footerActionLink: { color: "var(--primary)", fontWeight: 700 },
   },
 };
 
 export const appearance = {
   variables: {
-    colorPrimary: "#762580",
-    colorText: "#35213f",
     fontFamily: "system-ui, sans-serif",
     borderRadius: "0.85rem",
   },
@@ -36,8 +34,8 @@ export const appearance = {
       userButtonPopoverCard: {
         width: "min(292px, calc(100vw - 32px))", borderRadius: "20px", boxShadow: shadow,
       },
-      userButtonPopoverActionButton: { minHeight: "40px", paddingBlock: "10px", "&:hover": { backgroundColor: "#fff1f8" } },
-      userButtonPopoverActionButtonIcon: { color: "#762580" },
+      userButtonPopoverActionButton: { minHeight: "40px", paddingBlock: "10px", "&:hover": { backgroundColor: "var(--icon-hover)" } },
+      userButtonPopoverActionButtonIcon: { color: "var(--primary)" },
       userButtonPopoverActionButtonText: { fontSize: ".875rem", fontWeight: 600 },
     },
   },
