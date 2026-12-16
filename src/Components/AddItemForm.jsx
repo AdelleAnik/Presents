@@ -5,11 +5,12 @@ import ProductLink from './ProductLink';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Modal from '@mui/material/Modal';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
-import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import { Grid, TextField, Typography, Button, IconButton, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
-import DeleteIcon from '@mui/icons-material/Delete';
+import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
 import { motion } from 'framer-motion';
 import './AddItemForm.css';
 import { addOwnedPresent } from '../utils/addOwnedPresent';
@@ -371,50 +372,28 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
                       options={categories}
                       value={formData.category}
                       onChange={handleCategoryChange}
+                      slotProps={{
+                        paper: { className: 'gift-filter-menu category-menu' },
+                        popper: { modifiers: [{ name: 'offset', options: { offset: [0, 6] } }] },
+                      }}
                       renderOption={({ key, ...props }, option) => (
-                        <li
-                          key={key} {...props}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '8px 16px',
-                            margin: '4px 8px',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            backgroundColor: props['aria-selected'] ? 'var(--field-selected)' : 'transparent',
-                            transition: 'background-color 0.2s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = 'var(--option-hover)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = props['aria-selected'] ? 'var(--field-selected)' : 'transparent';
-                          }}
-                        >
-                          <span>{option}</span>
-                          <DeleteIcon
-                            fontSize="small"
-                            style={{ cursor: 'pointer', marginLeft: 8 }}
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        <li key={key} {...props}>
+                          <span className="category-name">{option}</span>
+                          {props['aria-selected'] && <CheckRounded fontSize="small" />}
+                          <IconButton
+                            type="button"
+                            aria-label={`Delete category ${option}`}
+                            onMouseDown={event => event.preventDefault()}
+                            onClick={event => {
+                              event.stopPropagation();
                               setCategoryToDelete(option);
                               setOpenDeleteModal(true);
                             }}
-                          />
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
                         </li>
                       )}
-
-                      ListboxProps={{
-                        style: {
-                          backgroundColor: 'var(--field-background)',
-                          borderRadius: '12px',
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
-                          padding: '6px 0',
-                          fontSize: '0.95rem',
-                          color: 'var(--option-text)',
-                        }
-                      }}
                       renderInput={(params) => (
                         <TextField
                           {...params}
