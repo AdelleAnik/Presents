@@ -1,3 +1,4 @@
+import { profileLabel } from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
 import Homepage from "./Homepage";
 import ListLoader from "../Components/ListLoader";
@@ -47,7 +48,7 @@ export default function PublicProfilePage() {
       </header>
       <div className="tools">
         {user.avatar_url && <img className="avatar" src={user.avatar_url} referrerPolicy="no-referrer" alt="" />}
-        <p>@{user.username} · {user.gifts.length} public gifts</p>
+        <p>{profileLabel(user)} · {user.gifts.length} public gifts</p>
       </div>
       <Homepage key={user.username} profile={user} readOnly />
     </main>

@@ -1,13 +1,14 @@
+import { useUser } from "@clerk/clerk-react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
-import { UPDATE_PROFILE } from "../Components/ProfileTools";
+import { CLAIM_HANDLE, UPDATE_PROFILE } from "../Components/ProfileTools";
 import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
-vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useAuth: () => ({}) }));
+vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
@@ -247,31 +248,27 @@ const dashboardResult = users => ({
   result: { data: { users } },
 });
 
-test("a new session gets a fresh empty list after automatic provisioning", async () => {
-  const original = Object.getOwnPropertyDescriptor(window, "crypto");
-  Object.defineProperty(window, "crypto", { configurable: true, value: require("crypto").webcrypto });
-  const view = (key, mocks) => (
-    <MockedProvider key={key} mocks={mocks} addTypename={false}>
-      <MemoryRouter><DashboardPage /></MemoryRouter>
-    </MockedProvider>
-  );
+test("confirms a name-based username before creating a new list and handles collisions", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lu\u00edsa" } });
+  const variables = { username: "analuisa", displayName: "Ana Lu\u00edsa" };
   const insert = vi.fn(() => ({ data: { insert_users: { affected_rows: 1 } } }));
-  try {
-    const { rerender } = render(view("first", [dashboardResult([profile])]));
-    expect(await screen.findByText("Books")).toBeInTheDocument();
-    rerender(view("second", [
-      dashboardResult([]),
-      { request: { query: CREATE_PROFILE }, variableMatcher: vars => /^wish-[a-f0-9]{16}$/.test(vars.username), result: insert },
-      dashboardResult([{ ...profile, user_id: 8, username: "second", display_name: "Gift lover", gifts: [] }]),
-    ]));
-    expect(await screen.findByText(/@second/)).toBeInTheDocument();
-    expect(insert).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Books")).toBeNull();
-    expect(screen.queryByText(/@ana/)).toBeNull();
-  } finally {
-    if (original) Object.defineProperty(window, "crypto", original);
-    else delete window.crypto;
-  }
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([]),
+    { request: { query: CREATE_PROFILE, variables },
+      result: { errors: [{ message: "duplicate", extensions: { code: "constraint-violation" } }] } },
+    dashboardResult([]),
+    { request: { query: CREATE_PROFILE, variables: { username: "ana2", displayName: "Ana" } }, result: insert },
+    dashboardResult([{ ...profile, username: "ana2", gifts: [] }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  expect(await screen.findByLabelText("Username")).toHaveValue("analuisa");
+  fireEvent.click(screen.getByText("Create my list"));
+  await screen.findByText(/username is taken/);
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Ana2" } });
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ana" } });
+  fireEvent.click(screen.getByText("Create my list"));
+  await screen.findByText(/@ana2/);
+  expect(insert).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Books")).toBeNull();
 });
 
 test("keeps the profile editor open after a username collision", async () => {
@@ -285,7 +282,7 @@ test("keeps the profile editor open after a username collision", async () => {
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Taken" } });
   fireEvent.click(screen.getByText("Save profile"));
   expect(await screen.findByText(/username is taken/)).toBeInTheDocument();
-  expect(screen.getByDisplayValue("Taken")).toBeInTheDocument();
+  expect(screen.getByDisplayValue("taken")).toBeInTheDocument();
 });
 
 test("updates the share link when the username changes", async () => {
@@ -356,4 +353,65 @@ test("a direct public category link keeps the profile and unrelated parameters",
   expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share");
   fireEvent.click(screen.getByText("Café & Tea"));
   expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share&category=Caf%C3%A9+%26+Tea");
+});
+
+const generated = { ...profile, username: "wish-0123456789abcdef", display_name: "Gift lover" };
+
+test("suggests the Google name privately until the owner confirms", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
+  const changes = { username: "analima", display_name: "Ana Lima", avatar_url: null };
+  const save = vi.fn(() => ({ data: { update_users: { affected_rows: 1 } } }));
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([generated]),
+    { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } }, result: save },
+    dashboardResult([{ ...generated, ...changes }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
+  expect(screen.getByLabelText("Username")).toHaveValue("analima");
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByText("Save profile"));
+  await screen.findByText(/@analima/);
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
+test("uses linked Google details if the Clerk name is empty", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { externalAccounts: [
+    { provider: "google", firstName: "Ana", lastName: "Lima" },
+  ] } });
+  show([generated]);
+  expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
+});
+
+test("leaves customized names alone", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
+  show([{ ...profile, display_name: "Aninha" }]);
+  fireEvent.click(await screen.findByText("Edit profile"));
+  expect(screen.getByLabelText("Display name")).toHaveValue("Aninha");
+});
+
+afterEach(() => vi.mocked(useUser).mockReset());
+
+test.each([false, true])("replaces a legacy link with the saved name (taken: %s)", async taken => {
+  const owner = { ...generated, display_name: "Adelle Anik" };
+  const username = taken ? "adelleanik2" : "adelleanik";
+  const request = name => ({ query: CLAIM_HANDLE, variables: {
+    id: owner.user_id, previous: owner.username, username: name,
+  } });
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([owner]),
+    ...(taken ? [{ request: request("adelleanik"), result: { errors: [
+      { message: "duplicate", extensions: { code: "constraint-violation" } },
+    ] } }] : []),
+    { request: request(username), result: { data: { update_users: { affected_rows: 1 } } } },
+    dashboardResult([{ ...owner, username }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  expect(await screen.findByText("View public profile")).toHaveAttribute("href", "/u/" + username);
+  fireEvent.click(screen.getByText("Copy link"));
+  await screen.findByText(window.location.origin + "/u/" + username);
+  fireEvent.click(screen.getByText("Edit profile"));
+  expect(screen.getByLabelText("Username")).toHaveValue(username);
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "New Name" } });
+  expect(screen.getByLabelText("Username")).toHaveValue("newname");
 });
