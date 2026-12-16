@@ -5,23 +5,25 @@ import { MockedProvider } from '@apollo/client/testing';
 import { gql } from '@apollo/client';
 import PublicProfilePage from './PublicProfilePage';
 
+const request = {
+  query: gql`query PublicProfile($username: String!) {
+    users(where: {username: {_eq: $username}}, limit: 1) {
+      username display_name avatar_url
+      gifts: owner(where: {is_public: {_eq: true}}, order_by: {created_at: desc}) {
+        id name price description category url image_url
+      }
+    }
+  }`,
+  variables: { username: 'ana' },
+};
+
 test.each([false, true])('shows public gifts with the viewer theme (signed in: %s)', async signedIn => {
   const viewer = signedIn ? {
     unsafeMetadata: { presentsTheme: { name: 'Ocean', mode: 'Dark' } },
     update: vi.fn(),
   } : null;
   const mock = {
-    request: {
-      query: gql`query PublicProfile($username: String!) {
-        users(where: {username: {_eq: $username}}, limit: 1) {
-          username display_name avatar_url
-          gifts: owner(where: {is_public: {_eq: true}}, order_by: {created_at: desc}) {
-            id name price description category url image_url
-          }
-        }
-      }`,
-      variables: { username: 'ana' },
-    },
+    request,
     result: { data: { users: [{
       username: 'ana', display_name: 'Ana', avatar_url: null,
       gifts: [{ id: 1, name: 'Livro', description: 'Capa dura', price: '',
@@ -58,4 +60,24 @@ test.each([false, true])('shows public gifts with the viewer theme (signed in: %
   expect(viewer.update).toHaveBeenCalledWith({
     unsafeMetadata: { presentsTheme: { name: 'Mocha', mode: 'Dark' } },
   });
+});
+
+test('retries a failed request and offers home for a missing profile', async () => {
+  render(
+    <MockedProvider mocks={[
+      { request, error: new Error('Offline') },
+      { request, result: { data: { users: [] } } },
+    ]}>
+      <MemoryRouter initialEntries={['/u/ana']}>
+        <Routes>
+          <Route path="/u/:username" element={<PublicProfilePage />} />
+          <Route path="/" element={<h1>Home</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+  fireEvent.click(await screen.findByText('Try again'));
+  await screen.findByText('Profile not found');
+  fireEvent.click(screen.getByText('Back to home'));
+  await screen.findByText('Home');
 });

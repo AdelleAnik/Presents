@@ -6,7 +6,7 @@ const portfolioOrigin = preview
   : 'https://mypresents.netlify.app';
 
 require('esbuild').buildSync({
-  entryPoints: ['netlify/functions/product.mjs'],
+  entryPoints: ['netlify/functions/product.mjs', 'netlify/functions/photo.mjs'],
   bundle: true,
   define: {
     'process.env.PRESENTS_PORTFOLIO_ORIGIN': JSON.stringify(
@@ -17,5 +17,6 @@ require('esbuild').buildSync({
   format: 'esm',
   target: 'node22',
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-  outfile: '.netlify-bundle/product.mjs',
+  outdir: '.netlify-bundle',
+  outExtension: { '.js': '.mjs' },
 });

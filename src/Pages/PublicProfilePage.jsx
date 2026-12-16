@@ -27,17 +27,28 @@ const PUBLIC_PROFILE = gql`
 export default function PublicProfilePage() {
   const { username = "" } = useParams();
   const normalized = username.replace(/^:/, "");
-  const { data, loading, error } = useQuery(PUBLIC_PROFILE, {
+  const { data, loading, error, refetch } = useQuery(PUBLIC_PROFILE, {
     context: { publicProfile: true },
+    notifyOnNetworkStatusChange: true,
     fetchPolicy: "no-cache",
     variables: { username: normalized },
   });
 
   if (loading) return <ListLoader>Loading wish list…</ListLoader>;
-  if (error) return <div style={{ padding: 24, color: "red" }}>Could not load this public profile. Please try again.</div>;
-
   const user = data?.users?.[0];
-  if (!user) return <div style={{ padding: 24 }}>No user “{normalized}”.</div>;
+  if (error || !user) return (
+    <main className="auth-page">
+      <section className="tools">
+        <span aria-hidden="true" style={{ fontSize: "3rem" }}>🎁</span>
+        <h1 style={{ color: "var(--hero-title)" }}>{error ? "Couldn’t load this profile" : "Profile not found"}</h1>
+        <p>{error ? "Please check your connection and try again." : "This profile may have been deleted or its link may have changed."}</p>
+        <div className="actions">
+          {error && <button onClick={() => refetch().catch(() => {})}>Try again</button>}
+          <Link to="/">Back to home</Link>
+        </div>
+      </section>
+    </main>
+  );
 
   return (
     <main className="shell">

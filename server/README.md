@@ -26,3 +26,19 @@ in the production and deploy-preview contexts of the portfolio site with its
 matching development Clerk instance. The importer accepts the exact review URL
 for preview builds and the main URL for production builds. Manual demo builds
 also support https://demo--mypresents.netlify.app. Normal builds require live keys.
+
+## Gift photos
+
+Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in
+.env.local for Vite and in the Netlify Functions environment for deployments.
+The function also needs REACT_APP_HASURA_URL at runtime. Keep credentials
+out of the client bundle. Restart Vite after changing the local values.
+
+The form sends a resized JPEG to /api/photo only on save. Cloudinary stores
+an authenticated asset. Hasura stores a relative photo URL in presents.image_url.
+The server uses the owner's Hasura token for uploads and deletion. Public reads
+depend on the anonymous role filtering presents by is_public and allowing
+image_url in queries. Keep those permissions in place.
+
+Cleanup after failed saves, replacement and deletion is best effort. A dropped
+connection or deletion outside the app may leave an orphaned Cloudinary asset.

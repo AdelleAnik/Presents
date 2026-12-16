@@ -25,7 +25,7 @@
     "build": "vite build",
     "test": "vitest",
     "build:functions": "node server/bundle.cjs",
-    "verify": "node --test server/product.test.js && vitest run"
+    "verify": "node --test server/product.test.js server/photos.test.mjs && vitest run"
   },
   "browserslist": {
     "production": [

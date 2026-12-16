@@ -1,3 +1,4 @@
+import GiftImage from '../Components/GiftImage';
 import React, { useState, useEffect, useRef } from 'react';
 import { Button, Box, Typography } from '@mui/material';
 import { motion, useAnimation } from 'framer-motion';
@@ -133,7 +134,7 @@ function GiftSpinner({ presents, goToGift }) {
                             }}
                         >
                             {gift && !gift.image_url ? gift.name : gift ? (
-                                <img
+                                <GiftImage
                                     src={gift.image_url}
                                     alt={gift.name}
                                     style={{
