@@ -301,11 +301,12 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
           maxWidth: '400px',
           boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)',
           boxSizing: 'border-box', maxHeight: '100%',
-          overflowY: 'auto',
+          display: 'flex', flexDirection: 'column',
           overscrollBehaviorY: 'contain',
         }}
       >
         <motion.div
+          style={{ flexShrink: 0 }}
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -321,7 +322,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               textShadow: '0 1px 2px rgba(0,0,0,0.1)',
-              mb: 3,
+              fontSize: 'clamp(1.5rem, 4.5dvh, 2.125rem)',
+              mb: 2,
             }}
           >
             {/* ✨ Add New Item ✨ */}
@@ -331,6 +333,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
 
 
         <motion.div
+          className="gift-fields"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
@@ -426,16 +429,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
 
                     />
                     {!(submitted && errors.category) && <Typography
-                      variant="caption"
-                      sx={{
-                        mt: 1,
-                        fontSize: '0.8rem',
-                        color: 'var(--field-label)',
-                        fontStyle: 'italic',
-                        textAlign: 'left',
-                      }}
-                    >
-                      💡 Type to create a new category or select from the list.
+                      variant="caption" className="gift-hint">
+                      Pick a category or type a new one.
                     </Typography>}
                   </FormControl>
                 ) : (
@@ -460,9 +455,9 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
             <span aria-hidden="true" />
             Show on my public profile
           </label>
+          {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         </motion.div>
-        {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', flexShrink: 0 }}>
           <Button
             type="button"
             disabled={saving} onClick={onClose}

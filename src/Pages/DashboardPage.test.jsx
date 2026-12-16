@@ -306,9 +306,11 @@ test("updates the share link when the username changes", async () => {
 test("combines search, visibility and price order and restores categories", async () => {
   show([{ ...profile, gifts: profile.gifts.map((gift, i) => ({ ...gift, price: i ? "8" : "120" })) }]);
   fireEvent.change(await screen.findByLabelText("Search gifts"), { target: { value: "FICTION" } });
-  fireEvent.change(screen.getByLabelText("Sort by price"), { target: { value: "low" } });
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Sort by price" }));
+  fireEvent.click(screen.getByRole("option", { name: "Low to high" }));
   expect(screen.getAllByText(/^Book [12]$/)[0]).toHaveTextContent("Book 2");
-  fireEvent.change(screen.getByLabelText("Visibility"), { target: { value: "private" } });
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Visibility" }));
+  fireEvent.click(screen.getByRole("option", { name: "Private" }));
   expect(screen.queryByText("Book 1")).toBeNull();
   expect(screen.getByText("Book 2")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Search gifts"), { target: { value: "absent" } });

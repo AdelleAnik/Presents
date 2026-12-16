@@ -130,3 +130,26 @@
 }
 .product-preview img { width: 64px; height: 64px; object-fit: contain; }
 .photo-field small { color: var(--text); }
+
+.gift-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  scrollbar-width: thin;
+}
+.gift-modal .gift-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 2px 0;
+  color: var(--field-label);
+  font: italic .8rem/1.45 system-ui;
+  text-align: left;
+}
+.gift-modal .gift-hint::before { content: "\1F4A1"; font-style: normal; }
+.gift-modal .gift-hint button { white-space: nowrap; }
+@media (max-height: 450px) {
+  .gift-modal form { padding-block: 10px !important; }
+  .gift-modal #gift-form-title { margin-bottom: 2px; font-size: 1.25rem; }
+}
