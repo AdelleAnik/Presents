@@ -22,17 +22,6 @@
 .product-preview { text-align: center; margin: 8px auto; }
 .product-preview img { height: 90px; width: 100%; object-fit: contain; }
 
-.gift-link-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-}
-
-@media (max-width: 374px) {
-  .gift-link-row { grid-template-columns: 1fr; }
-}
-
 .gift-visibility {
   position: relative;
   display: flex;
