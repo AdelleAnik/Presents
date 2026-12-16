@@ -1,3 +1,20 @@
+.gift-modal.MuiModal-root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  top: var(--visible-top, 0px);
+  height: var(--visible-height, 100dvh);
+  padding: max(5dvh, env(safe-area-inset-top)) 16px max(5dvh, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: rgb(0 0 0 / 50%);
+}
+
+.gift-modal form:focus {
+  outline: none;
+}
+
 .sparkle {
     position: fixed;
     width: 8px;

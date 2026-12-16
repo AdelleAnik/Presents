@@ -54,13 +54,16 @@ test.each([
   ["Edit gift", "Edit Gift"],
 ])("%s closes only when clicking the backdrop", (action, title) => {
   const refetch = renderList([]);
+  const originalOverflow = document.body.style.overflow;
   fireEvent.click(screen.getAllByLabelText(action)[0]);
-  const form = screen.getByText(title).closest("form");
+  const form = screen.getByRole("dialog", { name: title });
+  expect(document.body.style.overflow).toBe("hidden");
   fireEvent.click(form.querySelector('input[name="name"]'));
   fireEvent.click(form);
   expect(form).toBeInTheDocument();
   fireEvent.click(form.parentElement);
   expect(form).not.toBeInTheDocument();
+  expect(document.body.style.overflow).toBe(originalOverflow);
   expect(refetch).not.toHaveBeenCalled();
 });
 
