@@ -1,22 +1,24 @@
-body { margin: 0; font-family: system-ui, sans-serif; color: #35213f; min-height: 100vh; }
+@import "./themes/princess.css";
+
+body { background: var(--page-background); margin: 0; font-family: system-ui, sans-serif; color: var(--text); min-height: 100vh; }
 .shell { max-width: 1100px; margin: auto; padding: 20px 16px 90px; }
 .topbar, .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .topbar { justify-content: space-between; }
-.topbar a, .actions a { color: #622870; font-weight: 600; }
+.topbar a, .actions a { color: var(--link); font-weight: 600; }
 .topbar .brand { font-size: 1.6rem; font-weight: 850; text-decoration: none; letter-spacing: -.05em; }
 .tools, .hero { text-align: center; overflow-wrap: anywhere; }
 .tools { margin: 20px auto 30px; }
 .actions { justify-content: center; }
-.actions button, .actions a, .primary { display: inline-block; border: 0; border-radius: 30px; padding: 11px 18px; font: 600 .9rem system-ui; color: #622870; background: #ffffffcf; text-decoration: none; cursor: pointer; }
-.actions button:hover, .actions a:hover { background: white; }
-.avatar { width: 76px; height: 76px; border: 3px solid white; border-radius: 50%; object-fit: cover; }
+.actions button, .actions a, .primary { display: inline-block; border: 0; border-radius: 30px; padding: 11px 18px; font: 600 .9rem system-ui; color: var(--link); background: var(--action-background); text-decoration: none; cursor: pointer; }
+.actions button:hover, .actions a:hover { background: var(--surface); }
+.avatar { width: 76px; height: 76px; border: 3px solid var(--surface); border-radius: 50%; object-fit: cover; }
 .hero { max-width: 680px; margin: 10vh auto 0; }
 .hero span { font-size: 5rem; }
-.hero h1 { color: #741878; font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1.05; letter-spacing: -.055em; margin: 20px auto; }
+.hero h1 { color: var(--hero-title); font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1.05; letter-spacing: -.055em; margin: 20px auto; }
 .hero p { max-width: 450px; margin: 24px auto; line-height: 1.6; font-size: 1.15rem; }
-.primary { background: #762580; color: white; padding: 15px 26px; }
-.editor { max-width: 380px; display: grid; gap: 14px; text-align: left; background: white; margin: 20px auto; padding: 22px; border-radius: 20px; }
-.editor input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; display: block; margin-top: 5px; border: 1px solid #cda8db; border-radius: 10px; }
+.primary { background: var(--primary); color: var(--on-primary); padding: 15px 26px; }
+.editor { max-width: 380px; display: grid; gap: 14px; text-align: left; background: var(--surface); margin: 20px auto; padding: 22px; border-radius: 20px; }
+.editor input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; display: block; margin-top: 5px; border: 1px solid var(--editor-border); border-radius: 10px; }
 
 .auth-page {
   box-sizing: border-box;
@@ -37,7 +39,7 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #35213f; min-height
   letter-spacing: -.05em;
   font-weight: 850;
   text-decoration: none;
-  color: #682070;
+  color: var(--brand);
 }
 .hero h1 { text-wrap: balance; }
 @media (max-height: 650px) {

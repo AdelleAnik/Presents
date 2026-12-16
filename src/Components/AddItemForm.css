@@ -46,7 +46,7 @@
   gap: 12px;
   min-height: 44px;
   margin-top: 6px;
-  color: #762580;
+  color: var(--primary);
   font: 600 0.9rem/1.4 system-ui, sans-serif;
   cursor: pointer;
 }
@@ -65,16 +65,16 @@
   flex: 0 0 50px;
   height: 28px;
   border-radius: 20px;
-  background: #cbb6d3;
+  background: var(--toggle-off);
   pointer-events: none;
 }
 
 .gift-visibility input:checked + span {
-  background: linear-gradient(110deg, #a847c0, #ed558f);
+  background: var(--toggle-on);
 }
 
 .gift-visibility input:focus-visible + span {
-  outline: 3px solid #762580;
+  outline: 3px solid var(--primary);
   outline-offset: 3px;
 }
 
@@ -83,8 +83,8 @@
   position: absolute;
   inset: 3px 25px 3px 3px;
   border-radius: 16px;
-  background: white;
-  box-shadow: 0 2px 5px #55206440;
+  background: var(--toggle-thumb);
+  box-shadow: 0 2px 5px var(--toggle-shadow);
 }
 
 .gift-visibility input:checked + span::before {
