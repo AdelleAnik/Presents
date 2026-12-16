@@ -1,3 +1,20 @@
+.gift-modal.MuiModal-root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  top: var(--visible-top, 0px);
+  height: var(--visible-height, 100dvh);
+  padding: max(5dvh, env(safe-area-inset-top)) 16px max(5dvh, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: rgb(0 0 0 / 50%);
+}
+
+.gift-modal form:focus {
+  outline: none;
+}
+
 .sparkle {
     position: fixed;
     width: 8px;
@@ -21,3 +38,66 @@
   }
 .product-preview { text-align: center; margin: 8px auto; }
 .product-preview img { height: 90px; width: 100%; object-fit: contain; }
+
+.gift-visibility {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 6px;
+  color: #762580;
+  font: 600 0.9rem/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gift-visibility input {
+  position: absolute;
+  width: 50px;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.gift-visibility span {
+  position: relative;
+  flex: 0 0 50px;
+  height: 28px;
+  border-radius: 20px;
+  background: #cbb6d3;
+  pointer-events: none;
+}
+
+.gift-visibility input:checked + span {
+  background: linear-gradient(110deg, #a847c0, #ed558f);
+}
+
+.gift-visibility input:focus-visible + span {
+  outline: 3px solid #762580;
+  outline-offset: 3px;
+}
+
+.gift-visibility span::before {
+  content: '';
+  position: absolute;
+  inset: 3px 25px 3px 3px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 2px 5px #55206440;
+}
+
+.gift-visibility input:checked + span::before {
+  left: 25px;
+  right: 3px;
+}
+
+/* The leading edge moves first, stretching the thumb in either direction. */
+@media (prefers-reduced-motion: no-preference) {
+  .gift-visibility span::before {
+    transition: left 180ms ease, right 180ms ease 80ms;
+  }
+  .gift-visibility input:checked + span::before {
+    transition-delay: 80ms, 0ms;
+  }
+}

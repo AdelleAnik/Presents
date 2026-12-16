@@ -49,6 +49,24 @@ function renderList(mocks) {
   return refetch;
 }
 
+test.each([
+  ["Add gift", "Add a Gift"],
+  ["Edit gift", "Edit Gift"],
+])("%s closes only when clicking the backdrop", (action, title) => {
+  const refetch = renderList([]);
+  const originalOverflow = document.body.style.overflow;
+  fireEvent.click(screen.getAllByLabelText(action)[0]);
+  const form = screen.getByRole("dialog", { name: title });
+  expect(document.body.style.overflow).toBe("hidden");
+  fireEvent.click(form.querySelector('input[name="name"]'));
+  fireEvent.click(form);
+  expect(form).toBeInTheDocument();
+  fireEvent.click(form.parentElement);
+  expect(form).not.toBeInTheDocument();
+  expect(document.body.style.overflow).toBe(originalOverflow);
+  expect(refetch).not.toHaveBeenCalled();
+});
+
 test("manual entry shows checks immediately and errors only on submit", () => {
   render(<MockedProvider mocks={[]}>
     <MemoryRouter><Homepage profile={profile} refetch={vi.fn()} /></MemoryRouter>
@@ -74,7 +92,8 @@ test("manual entry shows checks immediately and errors only on submit", () => {
   expect(screen.queryByText("Please add a category")).toBeNull();
   fireEvent.change(input("url"), { target: { value: "https://example.com" } });
   expect(screen.queryByTestId("CancelRoundedIcon")).toBeNull();
-  expect(screen.getAllByTestId("CheckCircleRoundedIcon")).toHaveLength(4);
+  // A typed link waits for lookup on blur before showing its check.
+  expect(screen.getAllByTestId("CheckCircleRoundedIcon")).toHaveLength(3);
 });
 
 test("autofill shows checks and waits for Add before flagging category", async () => {
@@ -93,6 +112,7 @@ test("autofill shows checks and waits for Add before flagging category", async (
       clipboardData: { getData: () => "https://example.com/product" },
     });
     await screen.findByDisplayValue("Coffee machine");
+    expect(screen.getAllByTestId("CheckCircleRoundedIcon")).toHaveLength(3);
     expect(screen.queryByText("Please add a category")).toBeNull();
     fireEvent.click(add);
     const category = screen.getByRole("combobox", { name: /Category/ });

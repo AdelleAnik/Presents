@@ -1,7 +1,8 @@
 import ProductLink from './ProductLink';
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
+import Modal from '@mui/material/Modal';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
-import { Switch, FormControlLabel, Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
@@ -80,6 +81,24 @@ function validateGift({ name, category, price, url }) {
 }
 
 function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
+  const [modal, setModal] = useState(null);
+  // The on-screen keyboard can shrink the visible area without changing dvh.
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !modal) return;
+    function fitViewport() {
+      modal.style.setProperty('--visible-height', `${viewport.height}px`);
+      modal.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+    }
+    fitViewport();
+    viewport.addEventListener('resize', fitViewport);
+    viewport.addEventListener('scroll', fitViewport);
+    return () => {
+      viewport.removeEventListener('resize', fitViewport);
+      viewport.removeEventListener('scroll', fitViewport);
+    };
+  }, [modal]);
+
   const isEditMode = Boolean(initialData?.id);
   const [formData, setFormData] = useState({
     name: initialData?.name || '',
@@ -222,21 +241,20 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
 
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: '0',
-        left: '0',
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        zIndex: 1300,
+    <Modal
+      open
+      hideBackdrop
+      ref={setModal}
+      className="gift-modal"
+      onClick={event => {
+        if (event.target === event.currentTarget && !saving && !openDeleteModal) onClose();
       }}
     >
       <motion.form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gift-form-title"
+        tabIndex={-1}
         noValidate
         onSubmit={handleSubmit}
         initial={{ scale: 1 }}
@@ -254,9 +272,9 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           width: '100%',
           maxWidth: '400px',
           boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)',
-          boxSizing: 'border-box', maxHeight: '90dvh',
+          boxSizing: 'border-box', maxHeight: '100%',
           overflowY: 'auto',
-          margin: '0 16px',
+          overscrollBehaviorY: 'contain',
         }}
       >
         <motion.div
@@ -265,6 +283,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
           transition={{ duration: 0.6 }}
         >
           <Typography
+            id="gift-form-title"
             variant="h4"
             component="h2"
             textAlign="center"
@@ -290,6 +309,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
         >
           {!isEditMode && (
             <ProductLink
+              fieldStyles={fieldStyles}
               formData={formData}
               setFormData={setFormData}
               saving={saving}
@@ -403,10 +423,12 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
               </Grid>
             ))}
           </Grid>
-          <FormControlLabel
-            control={<Switch checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />}
-            label="Show on my public profile"
-          />
+          <label className="gift-visibility">
+            <input type="checkbox" role="switch" checked={isPublic}
+              onChange={e => setIsPublic(e.target.checked)} />
+            <span aria-hidden="true" />
+            Show on my public profile
+          </label>
         </motion.div>
         {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
@@ -521,7 +543,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
         />
 
       </motion.form>
-    </div>
+    </Modal>
   );
 }
 
