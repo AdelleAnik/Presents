@@ -88,7 +88,6 @@ export default function ProfileTools({ profile, refetch, publicPath }) {
       <nav className="actions">
         {publicPath && <Link to={publicPath}>View public profile</Link>}
         <button onClick={() => { setEdit(!edit); setStatus(""); }}>{edit ? "Cancel" : "Edit profile"}</button>
-        <button onClick={() => refetch().catch(() => setStatus("Could not refresh."))}>Refresh</button>
       </nav>
       {failed && <p role="alert">Choose a username to finish setting up your public link.</p>}
       {edit && <form className="editor" onSubmit={save}>
