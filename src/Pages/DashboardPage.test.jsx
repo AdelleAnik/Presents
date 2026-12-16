@@ -8,7 +8,10 @@ import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { CLAIM_HANDLE, UPDATE_PROFILE } from "../Components/ProfileTools";
 import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
-vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
+vi.mock("@clerk/clerk-react", () => ({ UserButton: Object.assign(({ children }) => <>{children}</>, {
+    MenuItems: ({ children }) => <>{children}</>,
+    Action: ({ label, onClick }) => <button onClick={onClick}>{label}</button>,
+  }), useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
@@ -278,7 +281,7 @@ test("keeps the profile editor open after a username collision", async () => {
     { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
       result: { errors: [{ message: "duplicate", extensions: { code: "constraint-violation" } }] } },
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Taken" } });
   fireEvent.click(screen.getByText("Save profile"));
   expect(await screen.findByText(/username is taken/)).toBeInTheDocument();
@@ -293,7 +296,7 @@ test("updates the share link when the username changes", async () => {
       result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...profile, ...changes }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "flora" } });
   fireEvent.change(screen.getByLabelText("Photo URL"), { target: { value: changes.avatar_url } });
   fireEvent.click(screen.getByText("Save profile"));
@@ -376,9 +379,12 @@ test("suggests the Google name privately until the owner confirms", async () => 
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
   expect(screen.getByLabelText("Username")).toHaveValue("analima");
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Draft" } });
   fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(save).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByRole("button", { name: "Edit public profile" }));
+  expect(screen.getByLabelText("Display name")).toHaveValue("Ana Lima");
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@analima/);
   expect(save).toHaveBeenCalledTimes(1);
@@ -395,7 +401,7 @@ test("uses linked Google details if the Clerk name is empty", async () => {
 test("leaves customized names alone", async () => {
   vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
   show([{ ...profile, display_name: "Aninha" }]);
-  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   expect(screen.getByLabelText("Display name")).toHaveValue("Aninha");
 });
 
@@ -419,7 +425,7 @@ test.each([false, true])("replaces a legacy link with the saved name (taken: %s)
   fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   fireEvent.click(screen.getByText("Copy link"));
   await screen.findByText(window.location.origin + "/u/" + username);
-  fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByRole("button", { name: "Edit public profile" }));
   expect(screen.getByLabelText("Username")).toHaveValue(username);
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "New Name" } });
   expect(screen.getByLabelText("Username")).toHaveValue("newname");

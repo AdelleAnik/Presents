@@ -1,3 +1,4 @@
+import Dialog from "@mui/material/Dialog";
 import ProfileNames, { generatedHandle, handle, profileLabel } from "./ProfileNames";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -50,11 +51,18 @@ function useLegacyHandle(profile, refetch) {
   return { pending: Boolean(base) && !failed, failed };
 }
 
-export default function ProfileTools({ profile, refetch, publicPath }) {
+export default function ProfileTools({ profile, refetch, publicPath, editing, onClose }) {
   const { pending, failed } = useLegacyHandle(profile, refetch);
-  const [edit, setEdit] = useState(generatedHandle(profile.username));
+  const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [update, { loading }] = useMutation(UPDATE_PROFILE);
+
+  function closeEditor() {
+    if (loading) return;
+    setError("");
+    setStatus("");
+    onClose();
+  }
 
   async function save(event) {
     event.preventDefault();
@@ -65,16 +73,16 @@ export default function ProfileTools({ profile, refetch, publicPath }) {
       display_name: fields.get("display_name").trim(),
       avatar_url: fields.get("avatar_url").trim() || null,
     };
-    if (!changes.display_name) return setStatus("Enter a display name.");
-    setStatus("");
+    if (!changes.display_name) return setError("Enter a display name.");
+    setError("");
     try {
       const result = await update({ variables: { id: profile.user_id, changes } });
-      if (result.data?.update_users?.affected_rows !== 1) return setStatus("Profile was not updated.");
+      if (result.data?.update_users?.affected_rows !== 1) return setError("Profile was not updated.");
     } catch (error) {
-      return setStatus(error.graphQLErrors?.[0]?.extensions?.code === "constraint-violation"
+      return setError(error.graphQLErrors?.[0]?.extensions?.code === "constraint-violation"
         ? "This username is taken. Try another." : "Could not update your profile.");
     }
-    setEdit(false);
+    onClose();
     setStatus("Profile saved.");
     await refetch().catch(() => setStatus("Saved. Reload to see your changes."));
   }
@@ -87,17 +95,26 @@ export default function ProfileTools({ profile, refetch, publicPath }) {
       <p>{profileLabel(profile)} · {profile.gifts.length} gifts</p>
       <nav className="actions">
         {publicPath && <Link to={publicPath}>View public profile</Link>}
-        <button onClick={() => { setEdit(!edit); setStatus(""); }}>{edit ? "Cancel" : "Edit profile"}</button>
       </nav>
       {failed && <p role="alert">Choose a username to finish setting up your public link.</p>}
-      {edit && <form className="editor" onSubmit={save}>
-        <strong>Edit public profile</strong>
-        <ProfileNames profile={profile} />
-        <label>Photo URL<input type="url" name="avatar_url" pattern="https://.+" placeholder="https://" defaultValue={profile.avatar_url || ""} /></label>
-        <button className="primary" disabled={loading}>Save profile</button>
-      </form>}
-
-      <p role="status">{status}</p>
+      {editing && (
+        <Dialog open aria-labelledby="profile-title" className="profile-dialog"
+          onClose={closeEditor}>
+          <form className="editor" onSubmit={save}>
+            <h2 id="profile-title">Edit public profile</h2>
+            <div className="profile-fields">
+              <ProfileNames profile={profile} />
+              <label>Photo URL<input type="url" name="avatar_url" pattern="https://.+" placeholder="https://" defaultValue={profile.avatar_url || ""} /></label>
+              {error && <small role="alert">{error}</small>}
+            </div>
+            <div className="actions">
+              <button type="button" disabled={loading} onClick={closeEditor}>Cancel</button>
+              <button type="submit" disabled={loading}>Save profile</button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {!editing && <p role="status">{status}</p>}
     </section>
   );
 }

@@ -46,3 +46,47 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
   .auth-page { padding-block: 16px; gap: 12px; }
   .auth-brand { font-size: 1.4rem; }
 }
+
+.profile-dialog .MuiDialog-paper {
+  width: 420px;
+  margin: 16px;
+  max-height: calc(100dvh - 32px);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+.profile-dialog .editor {
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: clamp(14px, 4vw, 22px);
+}
+.profile-dialog h2 {
+  margin: 0;
+  text-align: center;
+  font: 750 clamp(1.4rem, 6vw, 1.85rem) system-ui;
+  background: var(--form-title);
+  background-clip: text;
+  color: transparent;
+}
+.profile-fields {
+  display: grid;
+  gap: 12px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.profile-fields label { font: 600 .9rem system-ui; color: var(--field-label); }
+.profile-fields input {
+  background: var(--field-background);
+  color: var(--text);
+  font: 400 1rem system-ui;
+  padding: 12px;
+}
+.profile-fields input:focus { outline: 2px solid var(--field-focus); }
+.profile-dialog .actions { justify-content: space-between; }
+.profile-dialog button { border: 1px solid var(--field-border); min-height: 44px; }
+.profile-dialog button[type=submit] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.profile-dialog button[type=submit]:hover { background: var(--accent-hover); }
+.profile-dialog button:disabled { opacity: .6; cursor: wait; }

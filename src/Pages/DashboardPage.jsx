@@ -1,3 +1,4 @@
+import Edit from "@mui/icons-material/EditOutlined";
 import ShareProfile from "../Components/ShareProfile";
 import ProfileNames, { generatedHandle } from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
@@ -74,6 +75,7 @@ function FirstLogin({ refetch }) {
 }
 
 export default function DashboardPage() {
+  const [editing, setEditing] = useState(null);
   const { getToken } = useAuth();
   const { data, loading, error, refetch } = useQuery(MY_DASHBOARD, {
     fetchPolicy: "no-cache",
@@ -88,7 +90,16 @@ export default function DashboardPage() {
         <Link className="brand" to="/">Presents</Link>
         <ThemePicker />
         {publicPath && <ShareProfile key={publicPath} path={publicPath} />}
-        <UserButton />
+        {profile ? (
+          <UserButton key={profile.user_id}>
+            <UserButton.MenuItems>
+              <UserButton.Action label="Edit public profile" labelIcon={<Edit fontSize="small" />}
+                onClick={() => setEditing(true)} />
+              <UserButton.Action label="manageAccount" />
+              <UserButton.Action label="signOut" />
+            </UserButton.MenuItems>
+          </UserButton>
+        ) : <UserButton />}
       </header>
       {loading ? <ListLoader>Loading your wish list…</ListLoader> : error ? (
         <p role="alert">Could not load your profile from Hasura. {error.graphQLErrors?.[0]?.extensions?.code || "Check your session and connection."} {error.graphQLErrors?.[0]?.extensions?.hint}</p>
@@ -98,7 +109,8 @@ export default function DashboardPage() {
         <p role="alert">Multiple profiles found for this account.</p>
       ) : (
         <>
-          <ProfileTools publicPath={publicPath} key={profile.username} profile={profile} refetch={refetch} />
+          <ProfileTools editing={editing ?? generatedHandle(profile.username)} onClose={() => setEditing(false)}
+            publicPath={publicPath} key={profile.username} profile={profile} refetch={refetch} />
           <Homepage getToken={getToken} profile={profile} refetch={refetch} />
         </>
       )}
