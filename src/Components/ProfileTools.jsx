@@ -1,3 +1,4 @@
+import { useUser } from "@clerk/clerk-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { gql, useMutation } from "@apollo/client";
@@ -8,8 +9,20 @@ export const UPDATE_PROFILE = gql`
   }
 `;
 
+function suggestedName(user, profile) {
+  if (profile.display_name !== "Gift lover" || !/^wish-[a-f0-9]{16}$/.test(profile.username)) return "";
+  const google = user?.externalAccounts?.find(account => account.provider === "google");
+  const fullName = user?.fullName?.trim() ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+    [google?.firstName, google?.lastName].filter(Boolean).join(" ").trim();
+  if (!fullName || fullName.includes("@")) return "";
+  return fullName.length <= 60 ? fullName : fullName.split(/\s+/)[0].slice(0, 60);
+}
+
 export default function ProfileTools({ profile, refetch }) {
-  const [edit, setEdit] = useState(false);
+  const { user } = useUser();
+  const suggestion = suggestedName(user, profile);
+  const [edit, setEdit] = useState(Boolean(suggestion));
   const [status, setStatus] = useState("");
   const [update, { loading }] = useMutation(UPDATE_PROFILE);
   const path = "/u/" + encodeURIComponent(profile.username);
@@ -59,7 +72,8 @@ export default function ProfileTools({ profile, refetch }) {
       </nav>
       {edit && <form className="editor" onSubmit={save}>
         <strong>Edit public profile</strong>
-        <label>Display name<input required name="display_name" maxLength={60} defaultValue={profile.display_name} /></label>
+        <label>Display name<input required name="display_name" maxLength={60} defaultValue={suggestion || profile.display_name} /></label>
+        {suggestion && <small>Suggested from your account. This name will be public when you save.</small>}
         <label>Username<input required name="username" pattern="[a-zA-Z0-9_\-]{1,40}" title="Letters, numbers, underscores or hyphens" defaultValue={profile.username} /></label>
         <small>Changing your username changes your public link.</small>
         <label>Photo URL<input type="url" name="avatar_url" pattern="https://.+" placeholder="https://" defaultValue={profile.avatar_url || ""} /></label>

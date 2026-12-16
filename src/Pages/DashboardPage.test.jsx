@@ -1,3 +1,4 @@
+import { useUser } from "@clerk/clerk-react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
@@ -7,7 +8,7 @@ import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { UPDATE_PROFILE } from "../Components/ProfileTools";
 import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
-vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useAuth: () => ({}) }));
+vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
@@ -357,3 +358,41 @@ test("a direct public category link keeps the profile and unrelated parameters",
   fireEvent.click(screen.getByText("Café & Tea"));
   expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share&category=Caf%C3%A9+%26+Tea");
 });
+
+const generated = { ...profile, username: "wish-0123456789abcdef", display_name: "Gift lover" };
+
+test("suggests the Google name privately until the owner confirms, keeping the link", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
+  const changes = { username: generated.username, display_name: "Ana Lima", avatar_url: null };
+  const save = vi.fn(() => ({ data: { update_users: { affected_rows: 1 } } }));
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([generated]),
+    { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } }, result: save },
+    dashboardResult([{ ...generated, ...changes }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
+  expect(screen.getByLabelText("Username")).toHaveValue(generated.username);
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByText("Save profile"));
+  await screen.findByText("Profile saved.");
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
+test("uses linked Google details if the Clerk name is empty", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { externalAccounts: [
+    { provider: "google", firstName: "Ana", lastName: "Lima" },
+  ] } });
+  show([generated]);
+  expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
+});
+
+test("leaves customized names alone", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
+  show([{ ...generated, display_name: "Aninha" }]);
+  fireEvent.click(await screen.findByText("Edit profile"));
+  expect(screen.getByLabelText("Display name")).toHaveValue("Aninha");
+});
+
+afterEach(() => vi.mocked(useUser).mockReset());
