@@ -49,8 +49,102 @@ function renderList(mocks) {
   return refetch;
 }
 
-test("adds a private gift linked to the current profile", async () => {
-  const fields = { category: "Books", name: "New", price: "10", description: "Test", url: "https://example.com", image_url: "" };
+test("manual entry shows checks immediately and errors only on submit", () => {
+  render(<MockedProvider mocks={[]}>
+    <MemoryRouter><Homepage profile={profile} refetch={vi.fn()} /></MemoryRouter>
+  </MockedProvider>);
+  fireEvent.click(screen.getByLabelText("Add gift"));
+  const input = name => document.querySelector(`input[name="${name}"]`);
+  const add = screen.getByRole("button", { name: "Add" });
+  fireEvent.focus(input("price"));
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(document.querySelector('[aria-invalid="true"]')).toBeNull();
+  fireEvent.change(input("price"), { target: { value: "125" } });
+  fireEvent.blur(input("price"));
+  fireEvent.change(input("name"), { target: { value: "Test" } });
+  expect(document.querySelector('[aria-invalid="true"]')).toBeNull();
+  expect(screen.getAllByTestId("CheckCircleRoundedIcon")).toHaveLength(2);
+  expect(add).toBeEnabled();
+  fireEvent.click(add);
+  expect(input("url")).toHaveFocus();
+  expect(input("category")).toHaveAccessibleDescription("Please add a category");
+  expect(input("url")).toHaveAccessibleDescription("Please add a product link");
+  expect(screen.getAllByTestId("CancelRoundedIcon")).toHaveLength(2);
+  fireEvent.change(input("category"), { target: { value: "Books" } });
+  expect(screen.queryByText("Please add a category")).toBeNull();
+  fireEvent.change(input("url"), { target: { value: "https://example.com" } });
+  expect(screen.queryByTestId("CancelRoundedIcon")).toBeNull();
+  expect(screen.getAllByTestId("CheckCircleRoundedIcon")).toHaveLength(4);
+});
+
+test("autofill shows checks and waits for Add before flagging category", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true, json: async () => ({ name: "Coffee machine", price: "113.98" }),
+  }));
+  try {
+    render(<MockedProvider mocks={[]}>
+      <MemoryRouter><Homepage profile={profile} refetch={vi.fn()} /></MemoryRouter>
+    </MockedProvider>);
+    fireEvent.click(screen.getByLabelText("Add gift"));
+    const add = screen.getByRole("button", { name: "Add" });
+    expect(add).toBeEnabled();
+    expect(screen.queryByText("Please add a category")).toBeNull();
+    fireEvent.paste(screen.getByLabelText(/Product link/), {
+      clipboardData: { getData: () => "https://example.com/product" },
+    });
+    await screen.findByDisplayValue("Coffee machine");
+    expect(screen.queryByText("Please add a category")).toBeNull();
+    fireEvent.click(add);
+    const category = screen.getByRole("combobox", { name: /Category/ });
+    expect(category).toHaveAttribute("aria-invalid", "true");
+    expect(category).toHaveFocus();
+    expect(add).toBeEnabled();
+    fireEvent.change(category, { target: { value: "Kitchen" } });
+    expect(screen.queryByText("Please add a category")).toBeNull();
+    expect(add).toBeEnabled();
+    fireEvent.change(category, { target: { value: "   " } });
+    expect(category).toHaveAccessibleDescription("Please add a category");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("editing requires a valid link and a nonblank price", async () => {
+  renderList([]);
+  fireEvent.click(screen.getAllByLabelText("Edit gift")[0]);
+  const update = screen.getByText("Update");
+  const link = document.querySelector('input[name="url"]');
+  fireEvent.change(link, { target: { value: "https://" } });
+  fireEvent.blur(link);
+  expect(link).toHaveAttribute("aria-invalid", "false");
+  fireEvent.click(update);
+  expect(link).toHaveAttribute("aria-invalid", "true");
+  fireEvent.change(link, { target: { value: "https://example.com" } });
+  expect(update).toBeEnabled();
+  fireEvent.change(document.querySelector('input[name="price"]'), { target: { value: " " } });
+  fireEvent.blur(document.querySelector('input[name="price"]'));
+  await waitFor(() => expect(screen.getByText("Please add a price")).toBeVisible());
+  expect(update).toBeEnabled();
+});
+
+test("rejects invalid CAD amounts and incomplete store domains", () => {
+  renderList([]);
+  fireEvent.click(screen.getAllByLabelText("Edit gift")[0]);
+  const price = document.querySelector('input[name="price"]');
+  const url = document.querySelector('input[name="url"]');
+  fireEvent.change(url, { target: { value: "https://store" } });
+  for (const value of ["free", "-5", "1.239", "1,2.3"]) {
+    fireEvent.change(price, { target: { value } });
+    fireEvent.click(screen.getByText("Update"));
+    expect(price).toHaveAttribute("aria-invalid", "true");
+    expect(url).toHaveAttribute("aria-invalid", "true");
+  }
+  fireEvent.change(price, { target: { value: "0" } });
+  expect(price).toHaveAttribute("aria-invalid", "false");
+});
+
+test("adds a private gift linked to the current profile and normalizes decimal commas", async () => {
+  const fields = { category: "Books", name: "New", price: "10.25", description: "Test", url: "https://example.com", image_url: "" };
   const refetch = renderList([
     { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
       result: { data: { users: [{ user_id: 7 }] } } },
@@ -59,7 +153,7 @@ test("adds a private gift linked to the current profile", async () => {
   ]);
   fireEvent.click(screen.getByLabelText("Add gift"));
   for (const key of ["name", "price", "description", "url"]) {
-    fireEvent.change(document.querySelector('input[name="' + key + '"]'), { target: { value: fields[key] } });
+    fireEvent.change(document.querySelector('input[name="' + key + '"]'), { target: { value: key === "price" ? "10,25" : fields[key] } });
   }
   fireEvent.click(screen.getByText("Add"));
   await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));

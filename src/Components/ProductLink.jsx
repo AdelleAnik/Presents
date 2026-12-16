@@ -5,7 +5,7 @@ import GiftImage from './GiftImage';
 
 const keys = ['name', 'price', 'image_url'];
 
-export default function ProductLink({ formData, setFormData, saving }) {
+export default function ProductLink({ formData, setFormData, saving, validation }) {
   const { getToken } = useAuth();
   const controller = useRef(null);
   const imported = useRef({});
@@ -86,7 +86,7 @@ export default function ProductLink({ formData, setFormData, saving }) {
   return (
     <div style={{ marginBottom: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <TextField fullWidth label="Product link" name="url" value={formData.url}
+        <TextField {...validation} fullWidth label="Product link" name="url" value={formData.url}
           placeholder="https://…" disabled={saving}
           onChange={e => changeUrl(e.target.value)}
           onPaste={e => {
