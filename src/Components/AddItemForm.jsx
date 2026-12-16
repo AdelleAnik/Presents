@@ -348,7 +348,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
             {Object.keys(formData).filter(key => isEditMode || key !== "url").map((field) => (
               <Grid item xs={12} sm={12} key={field}>
                 {field === 'image_url' ? (
-                  <PhotoField src={formData.image_url} change={changePhoto} fieldStyles={fieldStyles}
+                  <PhotoField src={formData.image_url} change={changePhoto}
                     busy={preparing} setBusy={setPreparing} saving={saving} />
                 ) : field === 'category' ? (
                   <FormControl fullWidth variant="outlined">

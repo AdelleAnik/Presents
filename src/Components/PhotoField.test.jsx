@@ -45,3 +45,21 @@ test('defers upload until save, retains the draft after failure and saves the re
     method: 'POST', body: photo, headers: { Authorization: 'Bearer session' },
   }));
 });
+
+test('keeps store photos as links without exposing URL controls', async () => {
+  const changes = { name: 'Book', category: 'Books', description: '', price: '',
+    image_url: 'https://example.com/book.jpg', url: '', is_public: false };
+  const success = vi.fn();
+  render(<MockedProvider addTypename={false} mocks={[{
+    request: { query: UPDATE_PRESENT, variables: { id: 5, changes } },
+    result: { data: { update_presents_by_pk: { id: 5 } } },
+  }]}>
+    <AddItemForm initialData={{ id: 5, ...changes }}
+      categories={['Books']} onClose={vi.fn()} onSuccess={success} />
+  </MockedProvider>);
+  expect(screen.getByAltText('Gift preview')).toHaveAttribute('src', changes.image_url);
+  expect(screen.queryByText(/image url/i)).toBeNull();
+  expect(screen.queryByLabelText(/image url/i)).toBeNull();
+  fireEvent.click(screen.getByText('Update'));
+  await waitFor(() => expect(success).toHaveBeenCalledOnce());
+});
