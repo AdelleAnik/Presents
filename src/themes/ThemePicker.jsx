@@ -17,7 +17,7 @@ export default function ThemePicker() {
   return (
     <>
       <button className="theme-trigger" aria-haspopup="dialog" aria-label="Themes" onClick={() => setOpen(true)}>
-        <Palette fontSize="small" /><span>Themes</span>
+        <Palette fontSize="small" />
       </button>
       <Dialog open={open} onClose={close} aria-labelledby="themes-title" className="theme-dialog">
         <div className="theme-heading">
