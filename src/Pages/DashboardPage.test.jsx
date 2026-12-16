@@ -248,31 +248,27 @@ const dashboardResult = users => ({
   result: { data: { users } },
 });
 
-test("a new session gets a fresh empty list after automatic provisioning", async () => {
-  const original = Object.getOwnPropertyDescriptor(window, "crypto");
-  Object.defineProperty(window, "crypto", { configurable: true, value: require("crypto").webcrypto });
-  const view = (key, mocks) => (
-    <MockedProvider key={key} mocks={mocks} addTypename={false}>
-      <MemoryRouter><DashboardPage /></MemoryRouter>
-    </MockedProvider>
-  );
+test("confirms a name-based username before creating a new list and handles collisions", async () => {
+  vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lu\u00edsa" } });
+  const variables = { username: "analuisa", displayName: "Ana Lu\u00edsa" };
   const insert = vi.fn(() => ({ data: { insert_users: { affected_rows: 1 } } }));
-  try {
-    const { rerender } = render(view("first", [dashboardResult([profile])]));
-    expect(await screen.findByText("Books")).toBeInTheDocument();
-    rerender(view("second", [
-      dashboardResult([]),
-      { request: { query: CREATE_PROFILE }, variableMatcher: vars => /^wish-[a-f0-9]{16}$/.test(vars.username), result: insert },
-      dashboardResult([{ ...profile, user_id: 8, username: "second", display_name: "Gift lover", gifts: [] }]),
-    ]));
-    expect(await screen.findByText(/@second/)).toBeInTheDocument();
-    expect(insert).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Books")).toBeNull();
-    expect(screen.queryByText(/@ana/)).toBeNull();
-  } finally {
-    if (original) Object.defineProperty(window, "crypto", original);
-    else delete window.crypto;
-  }
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([]),
+    { request: { query: CREATE_PROFILE, variables },
+      result: { errors: [{ message: "duplicate", extensions: { code: "constraint-violation" } }] } },
+    dashboardResult([]),
+    { request: { query: CREATE_PROFILE, variables: { username: "ana2", displayName: "Ana" } }, result: insert },
+    dashboardResult([{ ...profile, username: "ana2", gifts: [] }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  expect(await screen.findByLabelText("Username")).toHaveValue("analuisa");
+  fireEvent.click(screen.getByText("Create my list"));
+  await screen.findByText(/username is taken/);
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Ana2" } });
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ana" } });
+  fireEvent.click(screen.getByText("Create my list"));
+  await screen.findByText(/@ana2/);
+  expect(insert).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Books")).toBeNull();
 });
 
 test("keeps the profile editor open after a username collision", async () => {
@@ -371,10 +367,11 @@ test("suggests the Google name privately until the owner confirms, keeping the l
     dashboardResult([{ ...generated, ...changes }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
-  expect(screen.getByLabelText("Username")).toHaveValue(generated.username);
+  expect(screen.getByLabelText("Username")).toHaveValue("analima");
   fireEvent.click(screen.getByText("Cancel"));
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByLabelText("Keep my current public link"));
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText("Profile saved.");
   expect(save).toHaveBeenCalledTimes(1);
@@ -396,3 +393,11 @@ test("leaves customized names alone", async () => {
 });
 
 afterEach(() => vi.mocked(useUser).mockReset());
+
+test("shows the saved name instead of a legacy handle and suggests a readable link", async () => {
+  show([{ ...generated, display_name: "Adelle Anik" }]);
+  fireEvent.click(await screen.findByText("Edit profile"));
+  expect(screen.queryByText(/@wish-/)).toBeNull();
+  expect(screen.getByLabelText("Username")).toHaveValue("adelleanik");
+  expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/" + generated.username);
+});

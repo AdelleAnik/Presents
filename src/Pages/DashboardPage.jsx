@@ -1,5 +1,6 @@
+import ProfileNames from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Homepage from "./Homepage";
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { UserButton } from "@clerk/clerk-react";
@@ -20,36 +21,55 @@ export const MY_DASHBOARD = gql`
 `;
 
 export const CREATE_PROFILE = gql`
-  mutation CreateProfile($username: String!) {
-    insert_users(objects: [{username: $username, display_name: "Gift lover"}]) {
+  mutation CreateProfile($username: String!, $displayName: String!) {
+    insert_users(objects: [{username: $username, display_name: $displayName}]) {
       affected_rows
     }
   }
 `;
 
-// The session preset supplies clerk_id. Never publish the Google identity by default.
+// Hasura supplies clerk_id from the session. Only publish confirmed names.
 function FirstLogin({ refetch }) {
   const [create] = useMutation(CREATE_PROFILE);
-  const started = useRef(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    async function provision() {
-      try {
-        const bytes = crypto.getRandomValues(new Uint8Array(8));
-        const username = "wish-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-        await create({ variables: { username } });
-      } catch {
-        // Another tab may have created this account. Recheck before any retry.
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    if (saving) return;
+    const fields = new FormData(event.currentTarget);
+    const displayName = fields.get("display_name").trim();
+    const username = fields.get("username").trim().toLowerCase();
+    if (!displayName) return setError("Enter a display name.");
+    setSaving(true);
+    setError("");
+    let message = "Could not create your profile. Please try again.";
+    try {
+      await create({ variables: { username, displayName } });
+    } catch (err) {
+      if (err.graphQLErrors?.[0]?.extensions?.code === "constraint-violation") {
+        message = "This username is taken. Try another.";
       }
-      const result = await refetch();
-      if (!result.data?.users?.length) setFailed(true);
     }
-    provision().catch(() => setFailed(true));
-  }, [create, refetch]);
-  return failed ? <p role="alert">Could not create your profile. Check the account permissions and reload to retry.</p>
-    : <ListLoader>Creating your wish list…</ListLoader>;
+    // A concurrent tab may already have created this profile.
+    try {
+      const result = await refetch();
+      if (!result.data?.users?.length) setError(message);
+    } catch {
+      setError("Could not check your profile. Please refresh.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="editor" onSubmit={submit}>
+      <strong>Set up your public profile</strong>
+      <ProfileNames />
+      {error && <small role="alert">{error}</small>}
+      <button className="primary" disabled={saving}>{saving ? "Saving..." : "Create my list"}</button>
+    </form>
+  );
 }
 
 export default function DashboardPage() {
