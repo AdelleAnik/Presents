@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
-import { UPDATE_PROFILE } from "../Components/ProfileTools";
+import { CLAIM_HANDLE, UPDATE_PROFILE } from "../Components/ProfileTools";
 import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
 
 vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
@@ -282,7 +282,7 @@ test("keeps the profile editor open after a username collision", async () => {
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Taken" } });
   fireEvent.click(screen.getByText("Save profile"));
   expect(await screen.findByText(/username is taken/)).toBeInTheDocument();
-  expect(screen.getByDisplayValue("Taken")).toBeInTheDocument();
+  expect(screen.getByDisplayValue("taken")).toBeInTheDocument();
 });
 
 test("updates the share link when the username changes", async () => {
@@ -357,9 +357,9 @@ test("a direct public category link keeps the profile and unrelated parameters",
 
 const generated = { ...profile, username: "wish-0123456789abcdef", display_name: "Gift lover" };
 
-test("suggests the Google name privately until the owner confirms, keeping the link", async () => {
+test("suggests the Google name privately until the owner confirms", async () => {
   vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
-  const changes = { username: generated.username, display_name: "Ana Lima", avatar_url: null };
+  const changes = { username: "analima", display_name: "Ana Lima", avatar_url: null };
   const save = vi.fn(() => ({ data: { update_users: { affected_rows: 1 } } }));
   render(<MockedProvider addTypename={false} mocks={[
     dashboardResult([generated]),
@@ -371,9 +371,8 @@ test("suggests the Google name privately until the owner confirms, keeping the l
   fireEvent.click(screen.getByText("Cancel"));
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Edit profile"));
-  fireEvent.click(screen.getByLabelText("Keep my current public link"));
   fireEvent.click(screen.getByText("Save profile"));
-  await screen.findByText("Profile saved.");
+  await screen.findByText(/@analima/);
   expect(save).toHaveBeenCalledTimes(1);
 });
 
@@ -387,17 +386,32 @@ test("uses linked Google details if the Clerk name is empty", async () => {
 
 test("leaves customized names alone", async () => {
   vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
-  show([{ ...generated, display_name: "Aninha" }]);
+  show([{ ...profile, display_name: "Aninha" }]);
   fireEvent.click(await screen.findByText("Edit profile"));
   expect(screen.getByLabelText("Display name")).toHaveValue("Aninha");
 });
 
 afterEach(() => vi.mocked(useUser).mockReset());
 
-test("shows the saved name instead of a legacy handle and suggests a readable link", async () => {
-  show([{ ...generated, display_name: "Adelle Anik" }]);
-  fireEvent.click(await screen.findByText("Edit profile"));
-  expect(screen.queryByText(/@wish-/)).toBeNull();
-  expect(screen.getByLabelText("Username")).toHaveValue("adelleanik");
-  expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/" + generated.username);
+test.each([false, true])("replaces a legacy link with the saved name (taken: %s)", async taken => {
+  const owner = { ...generated, display_name: "Adelle Anik" };
+  const username = taken ? "adelleanik2" : "adelleanik";
+  const request = name => ({ query: CLAIM_HANDLE, variables: {
+    id: owner.user_id, previous: owner.username, username: name,
+  } });
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([owner]),
+    ...(taken ? [{ request: request("adelleanik"), result: { errors: [
+      { message: "duplicate", extensions: { code: "constraint-violation" } },
+    ] } }] : []),
+    { request: request(username), result: { data: { update_users: { affected_rows: 1 } } } },
+    dashboardResult([{ ...owner, username }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  expect(await screen.findByText("View public profile")).toHaveAttribute("href", "/u/" + username);
+  fireEvent.click(screen.getByText("Copy link"));
+  await screen.findByText(window.location.origin + "/u/" + username);
+  fireEvent.click(screen.getByText("Edit profile"));
+  expect(screen.getByLabelText("Username")).toHaveValue(username);
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "New Name" } });
+  expect(screen.getByLabelText("Username")).toHaveValue("newname");
 });

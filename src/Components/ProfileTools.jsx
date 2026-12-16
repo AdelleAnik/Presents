@@ -1,5 +1,5 @@
-import ProfileNames, { generatedHandle, profileLabel } from "./ProfileNames";
-import { useState } from "react";
+import ProfileNames, { generatedHandle, handle, profileLabel } from "./ProfileNames";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { gql, useMutation } from "@apollo/client";
 
@@ -9,8 +9,50 @@ export const UPDATE_PROFILE = gql`
   }
 `;
 
+// Only rename the original placeholder. Another tab may have edited it meanwhile.
+export const CLAIM_HANDLE = gql`
+  mutation ClaimHandle($id: Int!, $previous: String!, $username: String!) {
+    update_users(where: {user_id: {_eq: $id}, username: {_eq: $previous}}, _set: {username: $username}) {
+      affected_rows
+    }
+  }
+`;
+
+function useLegacyHandle(profile, refetch) {
+  const [claim] = useMutation(CLAIM_HANDLE);
+  const started = useRef(false);
+  const { username, user_id, display_name } = profile;
+  const base = generatedHandle(username) && display_name !== "Gift lover" ? handle(display_name) : "";
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!base || started.current) return;
+    started.current = true;
+    async function migrate() {
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        const suffix = attempt === 1 ? "" : String(attempt);
+        const candidate = base.slice(0, 40 - suffix.length) + suffix;
+        try {
+          await claim({ variables: { id: user_id, previous: username, username: candidate } });
+        } catch (error) {
+          if (error.graphQLErrors?.[0]?.extensions?.code === "constraint-violation") continue;
+          throw error;
+        }
+        const result = await refetch();
+        if (result.data?.users?.[0]?.username === username) setFailed(true);
+        return;
+      }
+      setFailed(true);
+    }
+    migrate().catch(() => setFailed(true));
+  }, [base, user_id, username, claim, refetch]);
+
+  return { pending: Boolean(base) && !failed, failed };
+}
+
 export default function ProfileTools({ profile, refetch }) {
-  const [edit, setEdit] = useState(generatedHandle(profile.username) && profile.display_name === "Gift lover");
+  const { pending, failed } = useLegacyHandle(profile, refetch);
+  const [edit, setEdit] = useState(generatedHandle(profile.username));
   const [status, setStatus] = useState("");
   const [update, { loading }] = useMutation(UPDATE_PROFILE);
   const path = "/u/" + encodeURIComponent(profile.username);
@@ -48,16 +90,21 @@ export default function ProfileTools({ profile, refetch }) {
     }
   }
 
+  if (pending) return <p role="status">Setting up your public link...</p>;
+
   return (
     <section className="tools">
       {profile.avatar_url && <img className="avatar" src={profile.avatar_url} referrerPolicy="no-referrer" alt="" />}
       <p>{profileLabel(profile)} · {profile.gifts.length} gifts</p>
       <nav className="actions">
-        <Link to={path}>View public profile</Link>
-        <button onClick={copy}>Copy link</button>
+        {!generatedHandle(profile.username) && <>
+          <Link to={path}>View public profile</Link>
+          <button onClick={copy}>Copy link</button>
+        </>}
         <button onClick={() => { setEdit(!edit); setStatus(""); }}>{edit ? "Cancel" : "Edit profile"}</button>
         <button onClick={() => refetch().catch(() => setStatus("Could not refresh."))}>Refresh</button>
       </nav>
+      {failed && <p role="alert">Choose a username to finish setting up your public link.</p>}
       {edit && <form className="editor" onSubmit={save}>
         <strong>Edit public profile</strong>
         <ProfileNames profile={profile} />
