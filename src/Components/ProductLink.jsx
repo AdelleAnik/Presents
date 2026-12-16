@@ -5,7 +5,7 @@ import GiftImage from './GiftImage';
 
 const keys = ['name', 'price', 'image_url'];
 
-export default function ProductLink({ formData, setFormData, saving, validation }) {
+export default function ProductLink({ formData, setFormData, saving, validation, fieldStyles }) {
   const { getToken } = useAuth();
   const controller = useRef(null);
   const imported = useRef({});
@@ -85,8 +85,8 @@ export default function ProductLink({ formData, setFormData, saving, validation 
 
   return (
     <div style={{ marginBottom: 18 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <TextField {...validation} fullWidth label="Product link (optional)" name="url" value={formData.url}
+      <div className="gift-link-row">
+        <TextField {...validation} sx={fieldStyles} fullWidth label="Product link (optional)" name="url" value={formData.url}
           placeholder="https://…" disabled={saving}
           onChange={e => changeUrl(e.target.value)}
           onPaste={e => {
@@ -98,7 +98,12 @@ export default function ProductLink({ formData, setFormData, saving, validation 
           }} />
         <Button type="button" disabled={saving || !formData.url.trim()}
           onClick={() => busy ? cancel() : fill(formData.url)}
-          sx={{ color: '#762580', textTransform: 'none', fontWeight: 700 }}>
+          sx={{
+            color: '#86288e', bgcolor: '#f7e6fb', borderRadius: '999px',
+            px: 2, minHeight: 40, textTransform: 'none', fontWeight: 700,
+            '&:hover': { bgcolor: '#efd2f7' },
+            '&.Mui-disabled': { bgcolor: '#f6eff8', color: '#927b99' },
+          }}>
           {busy ? 'Cancel' : 'Autofill'}
         </Button>
       </div>

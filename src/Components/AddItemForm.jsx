@@ -1,7 +1,7 @@
 import ProductLink from './ProductLink';
 import React, { useState } from 'react';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
-import { Switch, FormControlLabel, Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
@@ -293,6 +293,7 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
         >
           {!isEditMode && (
             <ProductLink
+              fieldStyles={fieldStyles}
               formData={formData}
               setFormData={setFormData}
               saving={saving}
@@ -406,10 +407,12 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
               </Grid>
             ))}
           </Grid>
-          <FormControlLabel
-            control={<Switch checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />}
-            label="Show on my public profile"
-          />
+          <label className="gift-visibility">
+            <input type="checkbox" role="switch" checked={isPublic}
+              onChange={e => setIsPublic(e.target.checked)} />
+            <span aria-hidden="true" />
+            Show on my public profile
+          </label>
         </motion.div>
         {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
