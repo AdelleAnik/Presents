@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Menu, MenuItem, Snackbar, Tooltip } from "@mui/material";
+import { Menu, MenuItem, Snackbar } from "@mui/material";
+import HeaderTooltip from "./HeaderTooltip";
 import Share from "@mui/icons-material/ShareRounded";
 import Copy from "@mui/icons-material/ContentCopyRounded";
 import WhatsApp from "@mui/icons-material/WhatsApp";
@@ -24,13 +25,13 @@ export default function ShareProfile({ path }) {
 
   return (
     <>
-      <Tooltip title="Share your wish list" arrow describeChild>
+      <HeaderTooltip title="Share your wish list">
         <button className="theme-trigger" aria-label="Share public profile"
           aria-haspopup="menu" aria-expanded={Boolean(anchor)}
           onClick={event => setAnchor(event.currentTarget)}>
           <Share fontSize="small" />
         </button>
-      </Tooltip>
+      </HeaderTooltip>
       <Menu open={Boolean(anchor)} anchorEl={anchor} onClose={close}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Dialog from "@mui/material/Dialog";
-import Tooltip from "@mui/material/Tooltip";
+import HeaderTooltip from "../Components/HeaderTooltip";
 import Palette from "@mui/icons-material/PaletteOutlined";
 import Check from "@mui/icons-material/CheckRounded";
 import Close from "@mui/icons-material/CloseRounded";
@@ -17,22 +17,11 @@ export default function ThemePicker() {
 
   return (
     <>
-      <Tooltip
-        title="Pick your colors ✨"
-        describeChild
-        arrow
-        slotProps={{
-          tooltip: { sx: {
-            bgcolor: "var(--primary)", color: "var(--on-primary)",
-            borderRadius: "16px", px: 1.75, py: 1, font: "600 .8rem system-ui",
-          } },
-          arrow: { sx: { color: "var(--primary)" } },
-        }}
-      >
+      <HeaderTooltip title="Pick your colors ✨">
         <button className="theme-trigger" aria-haspopup="dialog" aria-label="Themes" onClick={() => setOpen(true)}>
           <Palette fontSize="small" />
         </button>
-      </Tooltip>
+      </HeaderTooltip>
       <Dialog open={open} onClose={close} aria-labelledby="themes-title" className="theme-dialog">
         <div className="theme-heading">
           <h2 id="themes-title">Themes</h2>
