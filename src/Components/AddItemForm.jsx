@@ -223,6 +223,9 @@ function AddItemForm({ categories, defaultCategory, onClose, onSuccess, setFlyCa
 
   return (
     <div
+      onClick={event => {
+        if (event.target === event.currentTarget && !saving && !openDeleteModal) onClose();
+      }}
       style={{
         position: 'fixed',
         top: '0',

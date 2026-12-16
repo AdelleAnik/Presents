@@ -49,6 +49,21 @@ function renderList(mocks) {
   return refetch;
 }
 
+test.each([
+  ["Add gift", "Add a Gift"],
+  ["Edit gift", "Edit Gift"],
+])("%s closes only when clicking the backdrop", (action, title) => {
+  const refetch = renderList([]);
+  fireEvent.click(screen.getAllByLabelText(action)[0]);
+  const form = screen.getByText(title).closest("form");
+  fireEvent.click(form.querySelector('input[name="name"]'));
+  fireEvent.click(form);
+  expect(form).toBeInTheDocument();
+  fireEvent.click(form.parentElement);
+  expect(form).not.toBeInTheDocument();
+  expect(refetch).not.toHaveBeenCalled();
+});
+
 test("manual entry shows checks immediately and errors only on submit", () => {
   render(<MockedProvider mocks={[]}>
     <MemoryRouter><Homepage profile={profile} refetch={vi.fn()} /></MemoryRouter>
