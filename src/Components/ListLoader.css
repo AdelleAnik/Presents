@@ -17,8 +17,6 @@
   width: 92px;
   height: 92px;
   border-radius: 50%;
-  background: var(--filter-background);
-  box-shadow: 0 10px 28px var(--loader-shadow);
   font-size: 42px;
 }
 
@@ -26,10 +24,16 @@
   content: "";
   position: absolute;
   inset: -4px;
-  border: 4px solid var(--loader-track);
-  border-top-color: var(--loader-start);
-  border-right-color: var(--loader-end);
   border-radius: inherit;
+  background: conic-gradient(
+    from 30deg,
+    transparent,
+    var(--loader-end) 36%,
+    var(--loader-start) 80%,
+    transparent
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 4px));
 }
 
 @media (prefers-reduced-motion: no-preference) {
