@@ -7,7 +7,7 @@ import CardList from "../Components/CardsList";
 import CategoryCard from "../Components/CategoryCard";
 import AddItemForm from "../Components/AddItemForm";
 import { gql, useMutation } from '@apollo/client';
-import { Fab } from '@mui/material';
+import { Fab, Select, MenuItem } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { motion } from 'framer-motion';
 import confetti from "canvas-confetti";
@@ -23,6 +23,23 @@ export const DELETE_PRESENT = gql`
   }
 `;
 
+
+function GiftFilter({ label, value, onChange, options }) {
+  return (
+    <Select className="gift-filter" variant="standard" disableUnderline
+      inputProps={{ "aria-label": label }} value={value}
+      onChange={event => onChange(event.target.value)}
+      MenuProps={{
+        classes: { paper: "gift-filter-menu" },
+        anchorOrigin: { vertical: "bottom", horizontal: "left" },
+        transformOrigin: { vertical: "top", horizontal: "left" },
+      }}>
+      {Object.entries(options).map(([key, text]) =>
+        <MenuItem key={key} value={key}>{text}</MenuItem>
+      )}
+    </Select>
+  );
+}
 
 function groupByCategory(items) {
   return Array.from(
@@ -160,16 +177,10 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
             <input type="search" aria-label="Search gifts" placeholder="Search gifts or categories"
               value={search} onChange={e => setSearch(e.target.value)} />
           </label>
-          {!readOnly && <select aria-label="Visibility" value={visibility} onChange={e => setVisibility(e.target.value)}>
-            <option value="all">All gifts</option>
-            <option value="public">Public</option>
-            <option value="private">Private</option>
-          </select>}
-          <select aria-label="Sort by price" value={order} onChange={e => setOrder(e.target.value)}>
-            <option value="default">Sort by price</option>
-            <option value="low">Low to high</option>
-            <option value="high">High to low</option>
-          </select>
+          {!readOnly && <GiftFilter label="Visibility" value={visibility} onChange={setVisibility}
+            options={{ all: "All gifts", public: "Public", private: "Private" }} />}
+          <GiftFilter label="Sort by price" value={order} onChange={setOrder}
+            options={{ default: "Sort by price", low: "Low to high", high: "High to low" }} />
         </div>}
         {selectedCategory === null && !filtering ? (
           <div className="categories">

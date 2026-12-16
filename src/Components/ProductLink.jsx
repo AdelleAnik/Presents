@@ -114,7 +114,7 @@ export default function ProductLink({ formData, setFormData, saving, validation,
         }}
       />
       {!validation?.error && (
-        <Typography component="div" role="status" variant="caption" color="text.secondary">
+        <Typography component="div" role="status" variant="caption" className="gift-hint">
           {status === 'failed' ? <>
             Could not read this store. Enter details manually or{' '}
             <Button type="button" disabled={saving} onClick={() => fill(formData.url.trim())}

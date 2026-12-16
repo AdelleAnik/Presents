@@ -8,7 +8,7 @@
   margin: 28px auto;
 }
 .filters, .result-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px auto; }
-.filters label, .filters select, .result-bar button {
+.filters label, .filters .gift-filter, .result-bar button {
   border: 1px solid var(--filter-border);
   background: var(--filter-background);
   padding: 0 14px;
@@ -18,10 +18,10 @@
   color: var(--filter-text);
 }
 .filters label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.filters input { width: 100%; min-width: 0; font: 1rem system-ui; background: none; border: none; color: var(--text); }
-.filters input:focus { outline: none; }
+.filters label input { width: 100%; min-width: 0; font: 1rem system-ui; background: none; border: none; color: var(--text); }
+.filters label input:focus { outline: none; }
 .filters label:focus-within { outline: 2px solid var(--primary); }
-.filters select, .result-bar button { cursor: pointer; }
+.filters .gift-filter, .result-bar button { cursor: pointer; }
 .result-bar strong { margin-right: auto; overflow-wrap: anywhere; }
 .categories, .gift-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .category-card, .gift-grid > div {
@@ -50,7 +50,7 @@
 @media (max-width: 660px) {
   .categories, .gift-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .filters label { flex-basis: 100%; }
-  .filters select { flex: 1; min-width: 0; padding: 0 8px; }
+  .filters .gift-filter { flex: 1; min-width: 0; padding: 0 8px; }
   .result-bar button { padding: 0 10px; }
   .actions { gap: 6px; }
   .actions button, .actions a { font-size: .82rem; padding: 10px 12px; }
@@ -58,3 +58,27 @@
 @media (max-width: 480px) {
   .gift-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.filters .gift-filter .MuiSelect-icon { color: var(--filter-text); right: 6px; }
+.filters .gift-filter .MuiSelect-select { padding: 10px 24px 10px 0; }
+.filters .gift-filter .MuiSelect-select:focus { background: transparent; }
+.filters .gift-filter:focus-within { outline: 2px solid var(--primary); }
+.gift-filter-menu.MuiPaper-root {
+  margin-top: 6px;
+  background: var(--surface);
+  color: var(--filter-text);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px var(--card-shadow);
+  border: 1px solid var(--editor-border);
+}
+.gift-filter-menu .MuiList-root { padding: 5px; }
+.gift-filter-menu .MuiMenuItem-root {
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  font: 550 .9rem system-ui;
+  gap: 12px;
+}
+.gift-filter-menu .MuiMenuItem-root.Mui-selected { background: var(--field-selected); color: var(--primary); }
+.gift-filter-menu .Mui-selected::after { content: "\2713"; margin-left: auto; }
+.gift-filter-menu .MuiMenuItem-root:hover, .gift-filter-menu .MuiMenuItem-root.Mui-focusVisible { background: var(--option-hover); }

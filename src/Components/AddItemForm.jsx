@@ -5,11 +5,12 @@ import ProductLink from './ProductLink';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Modal from '@mui/material/Modal';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
-import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import { Grid, TextField, Typography, Button, IconButton, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
-import DeleteIcon from '@mui/icons-material/Delete';
+import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
 import { motion } from 'framer-motion';
 import './AddItemForm.css';
 import { addOwnedPresent } from '../utils/addOwnedPresent';
@@ -301,11 +302,12 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
           maxWidth: '400px',
           boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15)',
           boxSizing: 'border-box', maxHeight: '100%',
-          overflowY: 'auto',
+          display: 'flex', flexDirection: 'column',
           overscrollBehaviorY: 'contain',
         }}
       >
         <motion.div
+          style={{ flexShrink: 0 }}
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
@@ -321,7 +323,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               textShadow: '0 1px 2px rgba(0,0,0,0.1)',
-              mb: 3,
+              fontSize: 'clamp(1.5rem, 4.5dvh, 2.125rem)',
+              mb: 2,
             }}
           >
             {/* ✨ Add New Item ✨ */}
@@ -331,6 +334,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
 
 
         <motion.div
+          className="gift-fields"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
@@ -368,50 +372,28 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
                       options={categories}
                       value={formData.category}
                       onChange={handleCategoryChange}
+                      slotProps={{
+                        paper: { className: 'gift-filter-menu category-menu' },
+                        popper: { modifiers: [{ name: 'offset', options: { offset: [0, 6] } }] },
+                      }}
                       renderOption={({ key, ...props }, option) => (
-                        <li
-                          key={key} {...props}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '8px 16px',
-                            margin: '4px 8px',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            backgroundColor: props['aria-selected'] ? 'var(--field-selected)' : 'transparent',
-                            transition: 'background-color 0.2s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = 'var(--option-hover)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = props['aria-selected'] ? 'var(--field-selected)' : 'transparent';
-                          }}
-                        >
-                          <span>{option}</span>
-                          <DeleteIcon
-                            fontSize="small"
-                            style={{ cursor: 'pointer', marginLeft: 8 }}
-                            onClick={(e) => {
-                              e.stopPropagation();
+                        <li key={key} {...props}>
+                          <span className="category-name">{option}</span>
+                          {props['aria-selected'] && <CheckRounded fontSize="small" />}
+                          <IconButton
+                            type="button"
+                            aria-label={`Delete category ${option}`}
+                            onMouseDown={event => event.preventDefault()}
+                            onClick={event => {
+                              event.stopPropagation();
                               setCategoryToDelete(option);
                               setOpenDeleteModal(true);
                             }}
-                          />
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
                         </li>
                       )}
-
-                      ListboxProps={{
-                        style: {
-                          backgroundColor: 'var(--field-background)',
-                          borderRadius: '12px',
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
-                          padding: '6px 0',
-                          fontSize: '0.95rem',
-                          color: 'var(--option-text)',
-                        }
-                      }}
                       renderInput={(params) => (
                         <TextField
                           {...params}
@@ -426,16 +408,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
 
                     />
                     {!(submitted && errors.category) && <Typography
-                      variant="caption"
-                      sx={{
-                        mt: 1,
-                        fontSize: '0.8rem',
-                        color: 'var(--field-label)',
-                        fontStyle: 'italic',
-                        textAlign: 'left',
-                      }}
-                    >
-                      💡 Type to create a new category or select from the list.
+                      variant="caption" className="gift-hint">
+                      Pick a category or type a new one.
                     </Typography>}
                   </FormControl>
                 ) : (
@@ -460,9 +434,9 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
             <span aria-hidden="true" />
             Show on my public profile
           </label>
+          {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         </motion.div>
-        {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', flexShrink: 0 }}>
           <Button
             type="button"
             disabled={saving} onClick={onClose}

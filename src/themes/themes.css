@@ -33,8 +33,6 @@
   --highlight: var(--accent);
   --highlight-glow: color-mix(in srgb, var(--accent) 42%, transparent);
   --loader-text: var(--primary);
-  --loader-shadow: var(--shade);
-  --loader-track: var(--soft);
   --loader-start: var(--primary);
   --loader-end: var(--accent);
   --accent-hover: color-mix(in srgb, var(--accent), var(--primary));
