@@ -25,7 +25,11 @@
     "build": "vite build",
     "test": "vitest",
     "build:functions": "node server/bundle.cjs",
-    "verify": "node --test server/product.test.js server/photos.test.mjs && vitest run"
+    "verify": "node --test server/product.test.js server/photos.test.mjs && vitest run",
+    "test:quick": "vitest run --reporter=dot",
+    "test:changed": "vitest run --changed --reporter=dot",
+    "test:server": "node --test --test-reporter=dot server/product.test.js server/photos.test.mjs",
+    "verify:quick": "npm run test:server && npm run test:quick"
   },
   "browserslist": {
     "production": [
