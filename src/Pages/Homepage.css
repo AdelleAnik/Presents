@@ -49,8 +49,6 @@
 }
 @media (max-width: 660px) {
   .categories, .gift-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .filters label { flex-basis: 100%; }
-  .filters .gift-filter { flex: 1; min-width: 0; padding: 0 8px; }
   .result-bar button { padding: 0 10px; }
   .actions { gap: 6px; }
   .actions button, .actions a { font-size: .82rem; padding: 10px 12px; }
@@ -59,8 +57,23 @@
   .gift-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.filters .gift-filter .MuiSelect-icon { color: var(--filter-text); right: 6px; }
-.filters .gift-filter .MuiSelect-select { padding: 10px 24px 10px 0; }
+.filters .gift-filter {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  padding: 0;
+}
+.filters .gift-filter .MuiSelect-select { position: absolute; inset: 0; box-sizing: border-box; height: 100%; }
+.filters .gift-filter .MuiSelect-select svg { position: absolute; inset: 0; margin: auto; }
+.filters .gift-filter:hover { background: var(--icon-hover); }
+.filters .gift-filter.active { background: var(--primary); color: var(--on-primary); }
+@media (max-width: 480px) {
+  .filters { gap: 6px; }
+  .filters label { padding-inline: 9px; gap: 4px; }
+  .filters label svg { width: 18px; }
+}
 .filters .gift-filter .MuiSelect-select:focus { background: transparent; }
 .filters .gift-filter:focus-within { outline: 2px solid var(--primary); }
 .gift-filter-menu.MuiPaper-root {
@@ -82,3 +95,85 @@
 .gift-filter-menu .MuiMenuItem-root.Mui-selected { background: var(--field-selected); color: var(--primary); }
 .gift-filter-menu .Mui-selected::after { content: "\2713"; margin-left: auto; }
 .gift-filter-menu .MuiMenuItem-root:hover, .gift-filter-menu .MuiMenuItem-root.Mui-focusVisible { background: var(--option-hover); }
+
+.list-view .categories, .list-view .gift-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.list-view .category-card {
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  text-align: left;
+}
+.list-view .category-card strong { justify-self: start; }
+.list-view .category-card :is(img, .gift-placeholder) { height: 54px; margin: 0; }
+.list-view .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.list-view .card-link {
+  grid-row: 1 / 3;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+}
+.list-view .card-link :is(img, .gift-placeholder) {
+  width: clamp(64px, 14vw, 108px);
+  height: clamp(64px, 14vw, 108px);
+}
+.list-view .card-content { margin: 0; min-width: 0; }
+.list-view .visibility, .list-view .card-actions { position: static; justify-self: center; margin-right: 10px; }
+.list-view .visibility { margin-top: 10px; }
+.list-view .card-actions { margin-block: 6px 10px; }
+@media (max-width: 420px) {
+  .list-view .card-link { padding: 10px; gap: 8px; }
+  .list-view .card-content { font-size: .9rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .categories { animation: reveal-list .22s ease-out; }
+  .gift-grid > div, .gift-filter, a.public-handle, .list-link { transition: box-shadow .18s, background-color .18s; }
+  .gift-grid > div:hover { box-shadow: 0 10px 30px var(--card-shadow); }
+}
+@keyframes reveal-list { from { opacity: .4; translate: 0 4px; } }
+
+.category-tile { position: relative; min-width: 0; }
+.category-tile .category-card { width: 100%; height: 100%; align-content: center; }
+.category-actions {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+}
+.category-actions button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--icon-background);
+  color: var(--link);
+  cursor: pointer;
+}
+.category-actions button:hover { background: var(--icon-hover); }
+.wishlist:not(.list-view) .category-card:has(+ .category-actions) { padding-top: 48px; }
+.list-view .category-actions { top: 50%; transform: translateY(-50%); }
+.list-view .category-card:has(+ .category-actions) { padding-right: 98px; }
+@media (max-width: 540px) {
+  .list-view .category-card {
+    grid-template-columns: 48px minmax(0, 1fr);
+    justify-items: start;
+    gap: 2px 10px;
+    padding-left: 12px;
+  }
+  .list-view .category-card :is(img, .gift-placeholder) { grid-row: span 2; }
+  .list-view .category-card strong { align-self: end; }
+  .list-view .category-card span { align-self: start; }
+}
+.profile-fields strong { overflow-wrap: anywhere; }

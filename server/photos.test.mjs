@@ -59,3 +59,20 @@ test('stores authenticated uploads and only the owner can remove an unused photo
   used = false;
   assert.equal((await run('DELETE', url, 'owner')).status, 204);
 });
+
+test('existing profile photos are read-only and require a public profile reference', async t => {
+  const url = '/api/photo?id=avatar-' + key;
+  let visible = false;
+  t.mock.method(global, 'fetch', async (endpoint, options) => {
+    if (endpoint !== env.REACT_APP_HASURA_URL) return new Response(jpeg);
+    const body = JSON.parse(options.body);
+    assert.match(body.query, /users.*avatar_url/);
+    assert.equal(body.variables.url, url);
+    return Response.json({ data: { users: visible ? [{}] : [] } });
+  });
+  assert.equal((await run('POST', '/api/photo?kind=avatar', 'owner', jpeg)).status, 400);
+  assert.equal((await run('DELETE', url, 'owner')).status, 400);
+  assert.equal((await run('GET', url)).status, 404);
+  visible = true;
+  assert.equal((await run('GET', url)).status, 200);
+});

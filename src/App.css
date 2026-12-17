@@ -8,6 +8,35 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
 .topbar .brand { font-size: 1.6rem; font-weight: 850; text-decoration: none; letter-spacing: -.05em; }
 .tools, .hero { text-align: center; overflow-wrap: anywhere; }
 .tools { margin: 20px auto 30px; }
+.profile-tools { margin: 0 auto 18px; }
+.topbar .list-link, a.public-handle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-decoration: none;
+}
+.topbar .list-link {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 24px;
+  font-size: .9rem;
+  background: var(--action-background);
+}
+.topbar .create-list { background: var(--primary); color: var(--on-primary); }
+.topbar .list-link:hover, a.public-handle:hover { box-shadow: 0 3px 12px var(--card-shadow); }
+a.public-handle { min-height: 26px; }
+a.public-handle svg { flex-shrink: 0; }
+.profile-tools .avatar { margin-top: 12px; }
+.public-handle {
+  width: fit-content;
+  margin: 8px 0 0 auto;
+  overflow-wrap: anywhere;
+  padding: 6px 15px;
+  border-radius: 20px;
+  background: var(--badge-background);
+  color: var(--badge-text);
+  font: 650 .95rem/1.4 system-ui, sans-serif;
+}
 .actions { justify-content: center; }
 .actions button, .actions a, .primary { display: inline-block; border: 0; border-radius: 30px; padding: 11px 18px; font: 600 .9rem system-ui; color: var(--link); background: var(--action-background); text-decoration: none; cursor: pointer; }
 .actions button:hover, .actions a:hover { background: var(--surface); }
@@ -46,3 +75,47 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
   .auth-page { padding-block: 16px; gap: 12px; }
   .auth-brand { font-size: 1.4rem; }
 }
+
+.profile-dialog .MuiDialog-paper {
+  width: 420px;
+  margin: 16px;
+  max-height: calc(100dvh - 32px);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+.profile-dialog .editor {
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: clamp(14px, 4vw, 22px);
+}
+.profile-dialog h2 {
+  margin: 0;
+  text-align: center;
+  font: 750 clamp(1.4rem, 6vw, 1.85rem) system-ui;
+  background: var(--form-title);
+  background-clip: text;
+  color: transparent;
+}
+.profile-fields {
+  display: grid;
+  gap: 12px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.profile-fields label { font: 600 .9rem system-ui; color: var(--field-label); }
+.profile-fields input {
+  background: var(--field-background);
+  color: var(--text);
+  font: 400 1rem system-ui;
+  padding: 12px;
+}
+.profile-fields input:focus { outline: 2px solid var(--field-focus); }
+.profile-dialog .actions { justify-content: space-between; }
+.profile-dialog button { border: 1px solid var(--field-border); min-height: 44px; }
+.profile-dialog button[type=submit] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.profile-dialog button[type=submit]:hover { background: var(--accent-hover); }
+.profile-dialog button:disabled { opacity: .6; cursor: wait; }

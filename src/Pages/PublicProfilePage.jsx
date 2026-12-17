@@ -1,3 +1,5 @@
+import { SignedIn, SignedOut } from "@clerk/clerk-react";
+import Gift from "@mui/icons-material/CardGiftcardRounded";
 import { profileLabel } from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
 import Homepage from "./Homepage";
@@ -55,12 +57,13 @@ export default function PublicProfilePage() {
       <header className="topbar">
         <Link className="brand" to="/">Presents</Link>
         <ThemePicker />
-        <Link to="/dashboard">My list</Link>
+        <SignedIn><Link className="list-link" to="/dashboard"><Gift fontSize="small" />My list</Link></SignedIn>
+        <SignedOut><Link className="list-link create-list" to="/sign-up"><Gift fontSize="small" />Create my list</Link></SignedOut>
       </header>
-      <div className="tools">
-        {user.avatar_url && <img className="avatar" src={user.avatar_url} referrerPolicy="no-referrer" alt="" />}
-        <p>{profileLabel(user)} · {user.gifts.length} public gifts</p>
-      </div>
+      <p className="public-handle">{profileLabel(user)}</p>
+      {user.avatar_url && <div className="tools">
+        <img className="avatar" src={user.avatar_url} referrerPolicy="no-referrer" alt="" />
+      </div>}
       <Homepage key={user.username} profile={user} readOnly />
     </main>
   );

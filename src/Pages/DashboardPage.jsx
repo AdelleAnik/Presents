@@ -1,4 +1,6 @@
-import ProfileNames from "../Components/ProfileNames";
+import Edit from "@mui/icons-material/EditOutlined";
+import ShareProfile from "../Components/ShareProfile";
+import ProfileNames, { generatedHandle } from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
 import { useState } from "react";
 import Homepage from "./Homepage";
@@ -8,17 +10,20 @@ import { Link } from "react-router-dom";
 import ProfileTools from "../Components/ProfileTools";
 import ListLoader from "../Components/ListLoader";
 
-export const MY_DASHBOARD = gql`
+const dashboardQuery = includeVisibility => gql`
   query MyDashboard {
     users(limit: 2) {
       user_id
       username
       display_name
       avatar_url
-      gifts: owner(order_by: {id: desc}) { id category name price description url image_url is_public }
+      gifts: owner(order_by: {id: desc}) { id category name price description url image_url is_public ${includeVisibility ? "category_hidden" : ""} }
     }
   }
 `;
+
+export const MY_DASHBOARD = dashboardQuery(true);
+export const LEGACY_DASHBOARD = dashboardQuery(false);
 
 export const CREATE_PROFILE = gql`
   mutation CreateProfile($username: String!, $displayName: String!) {
@@ -73,18 +78,36 @@ function FirstLogin({ refetch }) {
 }
 
 export default function DashboardPage() {
+  const [editing, setEditing] = useState(null);
   const { getToken } = useAuth();
-  const { data, loading, error, refetch } = useQuery(MY_DASHBOARD, {
+  const [legacy, setLegacy] = useState(false);
+  const { data, loading, error, refetch } = useQuery(legacy ? LEGACY_DASHBOARD : MY_DASHBOARD, {
+    onError: err => {
+      if (err.graphQLErrors?.some(issue => issue.extensions?.code === "validation-failed" &&
+          issue.message.includes("category_hidden"))) setLegacy(true);
+    },
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: false,
   });
   const profile = data?.users?.length === 1 ? data.users[0] : null;
+  const publicPath = profile?.username && !generatedHandle(profile.username)
+    ? "/u/" + encodeURIComponent(profile.username) : null;
   return (
     <main className="shell">
       <header className="topbar">
         <Link className="brand" to="/">Presents</Link>
         <ThemePicker />
-        <UserButton />
+        {publicPath && <ShareProfile key={publicPath} path={publicPath} />}
+        {profile ? (
+          <UserButton key={profile.user_id}>
+            <UserButton.MenuItems>
+              <UserButton.Action label="Edit public profile" labelIcon={<Edit fontSize="small" />}
+                onClick={() => setEditing(true)} />
+              <UserButton.Action label="manageAccount" />
+              <UserButton.Action label="signOut" />
+            </UserButton.MenuItems>
+          </UserButton>
+        ) : <UserButton />}
       </header>
       {loading ? <ListLoader>Loading your wish list…</ListLoader> : error ? (
         <p role="alert">Could not load your profile from Hasura. {error.graphQLErrors?.[0]?.extensions?.code || "Check your session and connection."} {error.graphQLErrors?.[0]?.extensions?.hint}</p>
@@ -94,8 +117,9 @@ export default function DashboardPage() {
         <p role="alert">Multiple profiles found for this account.</p>
       ) : (
         <>
-          <ProfileTools key={profile.username} profile={profile} refetch={refetch} />
-          <Homepage getToken={getToken} profile={profile} refetch={refetch} />
+          <ProfileTools editing={editing ?? generatedHandle(profile.username)} onClose={() => setEditing(false)}
+            publicPath={publicPath} key={profile.username} profile={profile} refetch={refetch} />
+          <Homepage visibilityUnavailable={legacy} getToken={getToken} profile={profile} refetch={refetch} />
         </>
       )}
     </main>

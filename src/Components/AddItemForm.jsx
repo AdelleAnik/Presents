@@ -257,7 +257,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
       void removePhoto(getToken, initialData.image_url);
     }
     const rect = button?.getBoundingClientRect();
-    onSuccess();
+    onSuccess(isEditMode ? "Gift updated!" : "Gift added!");
     onClose();
     if (!isEditMode && rect) {
       sparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -434,6 +434,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
             <span aria-hidden="true" />
             Show on my public profile
           </label>
+          {isPublic && presents.some(item => item.category === formData.category && item.category_hidden) &&
+            <small>This gift will appear when you show this category again.</small>}
           {saveError && <Typography role="alert" color="error">{saveError}</Typography>}
         </motion.div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', flexShrink: 0 }}>

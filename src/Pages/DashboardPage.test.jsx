@@ -1,3 +1,4 @@
+import { CHANGE_CATEGORY } from "../Components/CategoryEditor";
 import { useUser } from "@clerk/clerk-react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
@@ -6,16 +7,19 @@ import { gql } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { CLAIM_HANDLE, UPDATE_PROFILE } from "../Components/ProfileTools";
-import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
+import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD, LEGACY_DASHBOARD } from "./DashboardPage";
 
-vi.mock("@clerk/clerk-react", () => ({ UserButton: () => null, useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
+vi.mock("@clerk/clerk-react", () => ({ UserButton: Object.assign(({ children }) => <>{children}</>, {
+    MenuItems: ({ children }) => <>{children}</>,
+    Action: ({ label, onClick }) => <button onClick={onClick}>{label}</button>,
+  }), useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
 
 const profile = { user_id: 7, username: "ana", avatar_url: null, display_name: "Ana", gifts: [1, 2].map(id => ({
   id, category: "Books", name: "Book " + id, price: "20", description: "Fiction",
-  image_url: "", url: "https://example.com", is_public: id === 1,
+  image_url: "", url: "https://example.com", category_hidden: false, is_public: id === 1,
 })) };
 
 function show(users) {
@@ -27,7 +31,8 @@ function show(users) {
 
 test("shows the linked profile and count", async () => {
   show([profile]);
-  expect(await screen.findByText(/@ana.*2 gifts/)).toBeInTheDocument();
+  expect(await screen.findByText('@ana')).toHaveClass('public-handle');
+  expect(screen.queryByText(/2 gifts/i)).toBeNull();
   fireEvent.click(screen.getByText("Books"));
   expect(screen.getByText("Private", { selector: ".visibility" })).toBeInTheDocument();
   expect(screen.getByText("Public", { selector: ".visibility" })).toBeInTheDocument();
@@ -41,11 +46,16 @@ test("does not display ambiguous results", async () => {
   expect(screen.queryByText("Ana")).toBeNull();
 });
 
-function renderList(mocks) {
+function renderCategories(mocks) {
   const refetch = vi.fn().mockResolvedValue({});
   render(<MockedProvider mocks={mocks} addTypename={false}>
     <MemoryRouter><Homepage profile={profile} refetch={refetch} /></MemoryRouter>
   </MockedProvider>);
+  return refetch;
+}
+
+function renderList(mocks) {
+  const refetch = renderCategories(mocks);
   fireEvent.click(screen.getByText("Books"));
   return refetch;
 }
@@ -131,7 +141,7 @@ test("autofill shows checks and waits for Add before flagging category", async (
 });
 
 test("editing validates a supplied link and allows removing price and link", async () => {
-  const { id, ...changes } = profile.gifts[0];
+  const { id, category_hidden, ...changes } = profile.gifts[0];
   const refetch = renderList([{
     request: { query: UPDATE_PRESENT, variables: { id, changes: { ...changes, url: "", price: "" } } },
     result: { data: { update_presents_by_pk: { id } } },
@@ -200,7 +210,7 @@ test("adds a private gift linked to the current profile and normalizes decimal c
 });
 
 test("changes visibility without sending owner or primary key as edits", async () => {
-  const { id, ...changes } = profile.gifts[0];
+  const { id, category_hidden, ...changes } = profile.gifts[0];
   const refetch = renderList([{
     request: { query: UPDATE_PRESENT, variables: { id, changes: { ...changes, is_public: false } } },
     result: { data: { update_presents_by_pk: { id } } },
@@ -272,13 +282,13 @@ test("confirms a name-based username before creating a new list and handles coll
 });
 
 test("keeps the profile editor open after a username collision", async () => {
-  const changes = { username: "taken", display_name: "Ana", avatar_url: null };
+  const changes = { username: "taken", display_name: "Ana" };
   render(<MockedProvider addTypename={false} mocks={[
     dashboardResult([profile]),
     { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
       result: { errors: [{ message: "duplicate", extensions: { code: "constraint-violation" } }] } },
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Taken" } });
   fireEvent.click(screen.getByText("Save profile"));
   expect(await screen.findByText(/username is taken/)).toBeInTheDocument();
@@ -286,19 +296,23 @@ test("keeps the profile editor open after a username collision", async () => {
 });
 
 test("updates the share link when the username changes", async () => {
-  const changes = { username: "flora", display_name: "Ana", avatar_url: "https://example.com/avatar.jpg" };
+  const changes = { username: "flora", display_name: "Ana" };
   render(<MockedProvider addTypename={false} mocks={[
-    dashboardResult([profile]),
+    dashboardResult([{ ...profile, avatar_url: "https://example.com/avatar.jpg" }]),
     { request: { query: UPDATE_PROFILE, variables: { id: 7, changes } },
       result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...profile, ...changes }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "flora" } });
-  fireEvent.change(screen.getByLabelText("Photo URL"), { target: { value: changes.avatar_url } });
+  expect(screen.queryByLabelText(/photo/i)).toBeNull();
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@flora/);
-  expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");
+  expect(screen.getByText("@flora")).toHaveAttribute("href", "/u/flora");
+  fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
+  const whatsapp = new URL(screen.getByText("WhatsApp").closest("a").href);
+  expect(whatsapp.origin).toBe("https://wa.me");
+  expect(whatsapp.searchParams.get("text")).toBe(window.location.origin + "/u/flora");
   fireEvent.click(screen.getByText("Copy link"));
   expect(await screen.findByText(window.location.origin + "/u/flora")).toBeInTheDocument();
 });
@@ -306,8 +320,11 @@ test("updates the share link when the username changes", async () => {
 test("combines search, visibility and price order and restores categories", async () => {
   show([{ ...profile, gifts: profile.gifts.map((gift, i) => ({ ...gift, price: i ? "8" : "120" })) }]);
   fireEvent.change(await screen.findByLabelText("Search gifts"), { target: { value: "FICTION" } });
+  fireEvent.click(screen.getByRole("button", { name: "List view" }));
+  expect(screen.getByText("Book 1").closest("section")).toHaveClass("list-view");
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Sort by price" }));
   fireEvent.click(screen.getByRole("option", { name: "Low to high" }));
+  expect(screen.getByLabelText("Sort by price").closest(".gift-filter")).toHaveClass("active");
   expect(screen.getAllByText(/^Book [12]$/)[0]).toHaveTextContent("Book 2");
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Visibility" }));
   fireEvent.click(screen.getByRole("option", { name: "Private" }));
@@ -333,6 +350,7 @@ test("Back returns to the dashboard before login and Forward restores the catego
   render(<MockedProvider><MemoryRouter initialEntries={["/sign-in", "/dashboard"]}>
     <HistoryControls /><Homepage profile={profile} />
   </MemoryRouter></MockedProvider>);
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   fireEvent.click(screen.getByText("Books"));
   expect(screen.getByTestId("url")).toHaveTextContent("/dashboard?category=Books");
   fireEvent.change(screen.getByLabelText("Search gifts"), { target: { value: "fiction" } });
@@ -346,10 +364,11 @@ test("Back returns to the dashboard before login and Forward restores the catego
 });
 
 test("a direct public category link keeps the profile and unrelated parameters", () => {
-  const user = { ...profile, gifts: [{ ...profile.gifts[0], category: "Café & Tea" }] };
+  const user = { ...profile, display_name: "Ana Silva", gifts: [{ ...profile.gifts[0], category: "Café & Tea" }] };
   render(<MockedProvider><MemoryRouter initialEntries={["/u/ana?ref=share&category=Caf%C3%A9+%26+Tea"]}>
     <HistoryControls /><Homepage profile={user} readOnly />
   </MemoryRouter></MockedProvider>);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("🎁 Ana’s wishlist");
   expect(screen.getByText("Book 1")).toBeInTheDocument();
   fireEvent.click(screen.getByText("← Categories"));
   expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share");
@@ -361,7 +380,7 @@ const generated = { ...profile, username: "wish-0123456789abcdef", display_name:
 
 test("suggests the Google name privately until the owner confirms", async () => {
   vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
-  const changes = { username: "analima", display_name: "Ana Lima", avatar_url: null };
+  const changes = { username: "analima", display_name: "Ana Lima" };
   const save = vi.fn(() => ({ data: { update_users: { affected_rows: 1 } } }));
   render(<MockedProvider addTypename={false} mocks={[
     dashboardResult([generated]),
@@ -370,9 +389,12 @@ test("suggests the Google name privately until the owner confirms", async () => 
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   expect(await screen.findByLabelText("Display name")).toHaveValue("Ana Lima");
   expect(screen.getByLabelText("Username")).toHaveValue("analima");
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Draft" } });
   fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(save).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByRole("button", { name: "Edit public profile" }));
+  expect(screen.getByLabelText("Display name")).toHaveValue("Ana Lima");
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@analima/);
   expect(save).toHaveBeenCalledTimes(1);
@@ -389,7 +411,7 @@ test("uses linked Google details if the Clerk name is empty", async () => {
 test("leaves customized names alone", async () => {
   vi.mocked(useUser).mockReturnValue({ user: { fullName: "Ana Lima" } });
   show([{ ...profile, display_name: "Aninha" }]);
-  fireEvent.click(await screen.findByText("Edit profile"));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit public profile" }));
   expect(screen.getByLabelText("Display name")).toHaveValue("Aninha");
 });
 
@@ -409,10 +431,11 @@ test.each([false, true])("replaces a legacy link with the saved name (taken: %s)
     { request: request(username), result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...owner, username }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  expect(await screen.findByText("View public profile")).toHaveAttribute("href", "/u/" + username);
+  expect(await screen.findByText("@" + username)).toHaveAttribute("href", "/u/" + username);
+  fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   fireEvent.click(screen.getByText("Copy link"));
   await screen.findByText(window.location.origin + "/u/" + username);
-  fireEvent.click(screen.getByText("Edit profile"));
+  fireEvent.click(screen.getByRole("button", { name: "Edit public profile" }));
   expect(screen.getByLabelText("Username")).toHaveValue(username);
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "New Name" } });
   expect(screen.getByLabelText("Username")).toHaveValue("newname");
@@ -445,4 +468,81 @@ test("reuses a photo across category navigation and releases it on leaving the l
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("renames only the selected category without changing gift visibility", async () => {
+  const refetch = renderCategories([{
+    request: { query: CHANGE_CATEGORY, variables: {
+      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
+      changes: { category: "Stories" },
+    } },
+    result: { data: { update_presents: { affected_rows: 2 } } },
+  }]);
+  fireEvent.click(screen.getByLabelText("Rename Books"));
+  const input = screen.getByLabelText("Category name");
+  fireEvent.change(input, { target: { value: "  " } });
+  fireEvent.click(screen.getByText("Save"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter a category name");
+  fireEvent.change(input, { target: { value: " Stories " } });
+  fireEvent.click(screen.getByText("Save"));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("prevents merging categories and allows canceling in list view", async () => {
+  show([{ ...profile, gifts: [...profile.gifts, { ...profile.gifts[0], id: 3, category: "Art" }] }]);
+  fireEvent.click(await screen.findByLabelText("List view"));
+  fireEvent.click(screen.getByLabelText("Rename Books"));
+  fireEvent.change(screen.getByLabelText("Category name"), { target: { value: " art " } });
+  fireEvent.click(screen.getByText("Save"));
+  expect(screen.getByRole("alert")).toHaveTextContent("already exists");
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.getByText("Books")).toBeInTheDocument();
+});
+
+test.each([false, true])("toggles category visibility independently of individual gifts (hidden: %s)", async hidden => {
+  const refetch = vi.fn().mockResolvedValue({});
+  const owner = { ...profile, gifts: profile.gifts.map(item => ({ ...item, category_hidden: hidden })) };
+  render(<MockedProvider addTypename={false} mocks={[{
+    request: { query: CHANGE_CATEGORY, variables: {
+      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
+      changes: { category_hidden: !hidden },
+    } },
+    result: { data: { update_presents: { affected_rows: 2 } } },
+  }]}><MemoryRouter><Homepage profile={owner} refetch={refetch} /></MemoryRouter></MockedProvider>);
+  const action = hidden ? "Show" : "Hide";
+  fireEvent.click(screen.getByLabelText(action + " Books"));
+  expect(refetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText(action + " category"));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+});
+
+test("keeps the dashboard usable before category permissions are installed", async () => {
+  render(<MockedProvider addTypename={false} mocks={[
+    { request: { query: MY_DASHBOARD }, result: { errors: [
+      { message: "field category_hidden not found", extensions: { code: "validation-failed" } },
+    ] } },
+    { request: { query: LEGACY_DASHBOARD }, result: { data: { users: [profile] } } },
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  fireEvent.click(await screen.findByLabelText("Hide Books"));
+  expect(await screen.findByText("Category visibility is not available yet.")).toBeInTheDocument();
+});
+
+test("explains missing category visibility write access without exposing request details", async () => {
+  const refresh = renderCategories([{
+    request: { query: CHANGE_CATEGORY, variables: {
+      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
+      changes: { category_hidden: true },
+    } },
+    result: { errors: [{
+      message: "field 'category_hidden' not found in type: 'presents_set_input' private-details",
+      extensions: { code: "validation-failed" },
+    }] },
+  }]);
+  fireEvent.click(screen.getByLabelText("Hide Books"));
+  fireEvent.click(screen.getByText("Hide category"));
+  const warning = await screen.findByRole("alert");
+  expect(warning).toHaveTextContent("UPDATE permission for presents.category_hidden");
+  expect(warning).not.toHaveTextContent("private-details");
+  expect(refresh).not.toHaveBeenCalled();
 });

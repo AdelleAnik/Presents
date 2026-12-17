@@ -54,7 +54,10 @@ export async function photo(request, env) {
   if (method !== 'GET' && !token?.startsWith('Bearer ')) return reply(401);
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET || !env.REACT_APP_HASURA_URL) return reply(503);
   let key = url.searchParams.get('id');
-  if (method !== 'POST' && !/^[a-f0-9]{24}-[a-f0-9]{32}$/.test(key)) return reply(400);
+  // Keep existing profile photos readable, but only allow gift uploads.
+  const avatar = key?.startsWith('avatar-');
+  if ((avatar && method !== 'GET') || (method === 'POST' && url.searchParams.has('kind'))) return reply(400);
+  if (method !== 'POST' && !/^(?:avatar-)?[a-f0-9]{24}-[a-f0-9]{32}$/.test(key)) return reply(400);
   try {
     let owner;
     if (token) {
@@ -82,15 +85,18 @@ export async function photo(request, env) {
     if (!mine || method === 'DELETE') {
       // Guests only see rows allowed by anonymous SELECT. Only delete unreferenced images.
       const data = await query(env, mine ? token : null,
-        'query PhotoReference($url: String!) { presents(where: {image_url: {_eq: $url}}, limit: 1) { image_url } }',
+        avatar
+          ? 'query AvatarReference($url: String!) { users(where: {avatar_url: {_eq: $url}}, limit: 1) { avatar_url } }'
+          : 'query PhotoReference($url: String!) { presents(where: {image_url: {_eq: $url}}, limit: 1) { image_url } }',
         { url: '/api/photo?id=' + key });
-      if (!Array.isArray(data?.presents)) return reply(403);
+      const references = avatar ? data?.users : data?.presents;
+      if (!Array.isArray(references)) return reply(403);
       if (method === 'DELETE') {
-        if (data.presents.length) return reply(409);
+        if (references.length) return reply(409);
         await cloud(env, 'destroy', 'presents/' + key);
         return reply(204);
       }
-      if (!data.presents.length) return reply(404);
+      if (!references.length) return reply(404);
     }
     return await deliver(env, 'presents/' + key);
   } catch {

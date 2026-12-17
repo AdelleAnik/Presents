@@ -11,7 +11,8 @@
   padding: 10px 14px;
   background: var(--action-background);
 }
-.theme-trigger { margin-left: auto; padding: 11px; }
+.theme-trigger { padding: 11px; }
+.topbar .brand + .theme-trigger { margin-left: auto; }
 .theme-trigger:hover, .theme-dialog button:hover { background: var(--icon-hover); }
 .theme-dialog .MuiDialog-paper {
   margin: 14px;

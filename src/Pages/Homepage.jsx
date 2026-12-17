@@ -1,3 +1,9 @@
+import CategoryEditor from "../Components/CategoryEditor";
+import HeaderTooltip from "../Components/HeaderTooltip";
+import Filter from "@mui/icons-material/TuneRounded";
+import Sort from "@mui/icons-material/SwapVertRounded";
+import List from "@mui/icons-material/FormatListBulletedRounded";
+import Grid from "@mui/icons-material/GridViewRounded";
 import { GiftPhotos } from "../Components/GiftImage";
 import { removePhoto } from '../utils/photos';
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -7,7 +13,7 @@ import CardList from "../Components/CardsList";
 import CategoryCard from "../Components/CategoryCard";
 import AddItemForm from "../Components/AddItemForm";
 import { gql, useMutation } from '@apollo/client';
-import { Fab, Select, MenuItem } from '@mui/material';
+import { Fab, Select, MenuItem, Snackbar, useMediaQuery } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { motion } from 'framer-motion';
 import confetti from "canvas-confetti";
@@ -24,20 +30,23 @@ export const DELETE_PRESENT = gql`
 `;
 
 
-function GiftFilter({ label, value, onChange, options }) {
+function GiftFilter({ label, value, onChange, options, icon, active }) {
   return (
-    <Select className="gift-filter" variant="standard" disableUnderline
-      inputProps={{ "aria-label": label }} value={value}
-      onChange={event => onChange(event.target.value)}
-      MenuProps={{
-        classes: { paper: "gift-filter-menu" },
-        anchorOrigin: { vertical: "bottom", horizontal: "left" },
-        transformOrigin: { vertical: "top", horizontal: "left" },
-      }}>
-      {Object.entries(options).map(([key, text]) =>
-        <MenuItem key={key} value={key}>{text}</MenuItem>
-      )}
-    </Select>
+    <HeaderTooltip title={label + " - " + options[value]}>
+      <Select className={active ? "gift-filter active" : "gift-filter"} variant="standard" disableUnderline
+        IconComponent={() => null} renderValue={() => icon}
+        inputProps={{ "aria-label": label }} value={value}
+        onChange={event => onChange(event.target.value)}
+        MenuProps={{
+          classes: { paper: "gift-filter-menu" },
+          anchorOrigin: { vertical: "bottom", horizontal: "left" },
+          transformOrigin: { vertical: "top", horizontal: "left" },
+        }}>
+        {Object.entries(options).map(([key, text]) =>
+          <MenuItem key={key} value={key}>{text}</MenuItem>
+        )}
+      </Select>
+    </HeaderTooltip>
   );
 }
 
@@ -54,6 +63,7 @@ function groupByCategory(items) {
 }
 
 function Homepage(props) {
+  const [listView, setListView] = useState(false);
   const [params, setParams] = useSearchParams();
   const { state, key } = useLocation();
   const navigate = useNavigate();
@@ -78,14 +88,17 @@ function Homepage(props) {
 
   return (
     <GiftPhotos key={props.profile.user_id ?? props.profile.username}>
-      <GiftList key={key} {...props} selectedCategory={selectedCategory}
+      <GiftList key={key} listView={listView} toggleView={() => setListView(current => !current)} {...props} selectedCategory={selectedCategory}
         openCategory={openCategory} backToCategories={backToCategories} initialHighlight={state?.giftId} />
     </GiftPhotos>
   );
 }
 
-function GiftList({ getToken, profile, refetch, readOnly = false, selectedCategory, openCategory, backToCategories, initialHighlight }) {
+function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profile, refetch, readOnly = false, selectedCategory, openCategory, backToCategories, initialHighlight }) {
   const presents = profile.gifts;
+  const compact = useMediaQuery("(max-width: 520px)");
+  const [notice, setNotice] = useState("");
+  const [categoryEdit, setCategoryEdit] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [flyCard, setFlyCard] = useState(null); // { from, to, category, id }
   const [editingItem, setEditingItem] = useState(null);
@@ -116,7 +129,7 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
   const filtering = query || visibility !== "all" || order !== "default";
   const results = presents.filter(gift =>
     (selectedCategory === null || gift.category === selectedCategory) &&
-    (visibility === "all" || Boolean(gift.is_public) === (visibility === "public")) &&
+    (visibility === "all" || Boolean(gift.is_public && !gift.category_hidden) === (visibility === "public")) &&
     [gift.name, gift.category, gift.description].some(value => value?.toLowerCase().includes(query))
   );
   if (order !== "default") {
@@ -143,7 +156,8 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
       const result = await deletePresent({ variables: { id: item.id } });
       if (!result.data?.delete_presents_by_pk) throw new Error("Gift not deleted");
       void removePhoto(getToken, item.image_url);
-      await refetch(); // refresh list
+      await refetch();
+      setNotice("Gift deleted.");
     } catch (err) {
       console.error("Failed to delete:", err);
       alert("Something went wrong while deleting.");
@@ -155,6 +169,19 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
 
   return (
     <div>
+      {!readOnly && categoryEdit && (
+        <CategoryEditor {...categoryEdit} categories={groupedPresents.map(([name]) => name)}
+          close={() => setCategoryEdit(null)}
+          saved={async message => {
+            setCategoryEdit(null);
+            try {
+              await refetch();
+              setNotice(message);
+            } catch {
+              setNotice("Please reload to see the latest changes.");
+            }
+          }} />
+      )}
       {!readOnly && showForm && (
         <AddItemForm
           presents={presents}
@@ -164,29 +191,44 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
           }}
           categories={groupedPresents.map(([name]) => name)}
           defaultCategory={selectedCategory}
-          onSuccess={() => refetch().catch(() => alert('Please refresh your list.'))}
+          onSuccess={message => {
+            if (message) setNotice(message);
+            return refetch().catch(() => setNotice("Please refresh your list."));
+          }}
           initialData={editingItem} // ✨ pass the data here
           categoryRefs={categoryRefs}
           setFlyCard={setFlyCard}
         />
       )}
-      <section className="wishlist">
-        <h1>🎁 Gifts for {profile.display_name}</h1>
+      <section className={listView ? "wishlist list-view" : "wishlist"}>
+        {readOnly && <h1>🎁 {profile.display_name.trim().split(/\s+/)[0]}’s wishlist</h1>}
         {presents.length > 0 && <div className="filters">
           <label><SearchIcon aria-hidden="true" />
-            <input type="search" aria-label="Search gifts" placeholder="Search gifts or categories"
+            <input type="search" aria-label="Search gifts" placeholder={compact ? "Search gifts" : "Search gifts or categories"}
               value={search} onChange={e => setSearch(e.target.value)} />
           </label>
-          {!readOnly && <GiftFilter label="Visibility" value={visibility} onChange={setVisibility}
+          {!readOnly && <GiftFilter label="Visibility" icon={<Filter />} active={visibility !== "all"} value={visibility} onChange={setVisibility}
             options={{ all: "All gifts", public: "Public", private: "Private" }} />}
-          <GiftFilter label="Sort by price" value={order} onChange={setOrder}
+          <GiftFilter label="Sort by price" icon={<Sort />} active={order !== "default"} value={order} onChange={setOrder}
             options={{ default: "Sort by price", low: "Low to high", high: "High to low" }} />
+          <HeaderTooltip title={listView ? "Grid view" : "List view"}>
+            <button className="gift-filter" aria-label={listView ? "Grid view" : "List view"} onClick={toggleView}>
+              {listView ? <Grid /> : <List />}
+            </button>
+          </HeaderTooltip>
         </div>}
         {selectedCategory === null && !filtering ? (
           <div className="categories">
             {groupedPresents.map(([category, items]) => (
               <CategoryCard key={category} ref={el => { categoryRefs.current[category] = el; }}
-                category={category} items={items} onClick={() => openCategory(category)} />
+                category={category} items={items} onClick={() => openCategory(category)}
+                edit={readOnly ? undefined : action => {
+                  if (action !== "rename" && visibilityUnavailable) {
+                    setNotice("Category visibility is not available yet.");
+                    return;
+                  }
+                  setCategoryEdit({ category, items, action });
+                }} />
             ))}
           </div>
         ) : (
@@ -237,6 +279,10 @@ function GiftList({ getToken, profile, refetch, readOnly = false, selectedCatego
           +
         </Fab>
       </motion.div>}
+      <Snackbar open={Boolean(notice)} message={notice} autoHideDuration={2600}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        ContentProps={{ sx: { bgcolor: "var(--primary)", color: "var(--on-primary)", borderRadius: "24px", justifyContent: "center" } }}
+        sx={{ bottom: "92px" }} onClose={() => setNotice("")} />
       <FlyingCard flyCard={flyCard} onComplete={() => setFlyCard(null)} />
       {selectedCategory === null && !filtering && presents.length > 0 && (
         <GiftSpinner presents={presents} goToGift={goToGift} />
