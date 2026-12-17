@@ -1,5 +1,6 @@
 import { SignedIn, SignedOut } from "@clerk/clerk-react";
 import Gift from "@mui/icons-material/CardGiftcardRounded";
+import BrandLink from "../Components/BrandLink";
 import { profileLabel } from "../Components/ProfileNames";
 import ThemePicker from "../themes/ThemePicker";
 import Homepage from "./Homepage";
@@ -55,7 +56,7 @@ export default function PublicProfilePage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <Link className="brand" to="/">Presents</Link>
+        <BrandLink />
         <ThemePicker />
         <SignedIn><Link className="list-link" to="/dashboard"><Gift fontSize="small" />My list</Link></SignedIn>
         <SignedOut><Link className="list-link create-list" to="/sign-up"><Gift fontSize="small" />Create my list</Link></SignedOut>

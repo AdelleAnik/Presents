@@ -6,7 +6,7 @@ import { useState } from "react";
 import Homepage from "./Homepage";
 import { gql, useMutation, useQuery } from "@apollo/client";
 import { UserButton, useAuth } from "@clerk/clerk-react";
-import { Link } from "react-router-dom";
+import BrandLink from "../Components/BrandLink";
 import ProfileTools from "../Components/ProfileTools";
 import ListLoader from "../Components/ListLoader";
 
@@ -95,7 +95,7 @@ export default function DashboardPage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <Link className="brand" to="/">Presents</Link>
+        <BrandLink />
         <ThemePicker />
         {publicPath && <ShareProfile key={publicPath} path={publicPath} />}
         {profile ? (
