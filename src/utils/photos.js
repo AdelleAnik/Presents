@@ -46,9 +46,14 @@ export async function uploadPhoto(getToken, file) {
 }
 
 export async function removePhoto(getToken, url) {
-  if (!isPhoto(url)) return;
-  try { await request(getToken, 'DELETE', url); }
-  catch { console.warn('Could not clean up the previous photo.'); }
+  if (!isPhoto(url)) return true;
+  try {
+    await request(getToken, 'DELETE', url);
+    return true;
+  } catch {
+    console.warn('Could not clean up the previous photo.');
+    return false;
+  }
 }
 
 export async function loadPhoto(getToken, url, signal) {

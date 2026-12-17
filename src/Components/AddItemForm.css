@@ -185,10 +185,3 @@
   background: var(--field-selected);
   color: var(--primary);
 }
-.category-menu .MuiAutocomplete-option .MuiIconButton-root {
-  color: var(--primary);
-  background: var(--icon-background);
-}
-.category-menu .MuiAutocomplete-option .MuiIconButton-root:hover {
-  background: var(--icon-hover);
-}
