@@ -63,3 +63,40 @@ test('keeps store photos as links without exposing URL controls', async () => {
   fireEvent.click(screen.getByText('Update'));
   await waitFor(() => expect(success).toHaveBeenCalledOnce());
 });
+
+test.each([true, false])('cleans up the new photo only on a confirmed save rejection (%s)', async confirmed => {
+  const photo = new Blob(['photo'], { type: 'image/jpeg' });
+  const prefix = '/api/photo?id=' + 'a'.repeat(24) + '-';
+  const previous = prefix + 'b'.repeat(32);
+  const uploaded = prefix + 'c'.repeat(32);
+  compressPhoto.mockResolvedValue(photo);
+  const request = vi.fn(async (url, options) => {
+    if (options.method === 'POST') return { ok: true, json: async () => ({ url: uploaded }) };
+    return { ok: true };
+  });
+  vi.stubGlobal('fetch', request);
+  const original = URL;
+  vi.stubGlobal('URL', class extends original {
+    static createObjectURL() { return 'blob:preview'; }
+    static revokeObjectURL() {}
+  });
+  const changes = { name: 'Book', category: 'Books', description: '', price: '',
+    image_url: uploaded, url: '', is_public: false };
+  const mock = { request: { query: UPDATE_PRESENT, variables: { id: 5, changes } },
+    ...(confirmed
+      ? { result: { errors: [{ message: 'Check constraint violation. presents_category_busy' }] } }
+      : { error: new Error('Connection lost') }),
+  };
+  const success = vi.fn();
+  render(<MockedProvider addTypename={false} mocks={[mock]}>
+    <AddItemForm initialData={{ id: 5, ...changes, image_url: previous }}
+      categories={['Books']} onClose={vi.fn()} onSuccess={success} />
+  </MockedProvider>);
+  fireEvent.change(screen.getByLabelText('Gift photo'), { target: { files: [photo] } });
+  await screen.findByText('Replace photo');
+  fireEvent.click(screen.getByText('Update'));
+  await screen.findByText(confirmed ? /Please try saving again/ : /Save not confirmed/);
+  const deletes = request.mock.calls.filter(([, options]) => options.method === 'DELETE');
+  expect(deletes.map(([url]) => url)).toEqual(confirmed ? [uploaded] : []);
+  expect(success).not.toHaveBeenCalled();
+});

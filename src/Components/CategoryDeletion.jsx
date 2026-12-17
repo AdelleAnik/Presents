@@ -4,6 +4,7 @@ import EditIcon from "@mui/icons-material/EditOutlined";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AddItemForm from "./AddItemForm";
 import { isPhoto, removePhoto } from "../utils/photos";
+import { isCategoryWriteConflict } from "../utils/categoryWriteError";
 
 export const CATEGORY_GIFTS = gql`
   query CategoryGifts($where: presents_bool_exp!) {
@@ -121,7 +122,8 @@ export default function CategoryDeletion({ category, ownerId, presents, categori
         const issues = err.graphQLErrors?.length ? err.graphQLErrors : err.networkError?.result?.errors;
         const rejected = issues?.some(issue => ["validation-failed", "permission-error", "access-denied"].includes(issue.extensions?.code));
         setGifts(null);
-        setError(rejected ? "Hasura rejected the deletion request. Check access before trying again."
+        setError(isCategoryWriteConflict(err) ? "Your list is changing. Check the remaining gifts before trying again."
+          : rejected ? "Hasura rejected the deletion request. Check access before trying again."
           : "Could not confirm the deletion result. Check the remaining gifts before trying again.");
         refresh = !rejected;
         return;

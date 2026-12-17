@@ -1,6 +1,7 @@
 import { useAuth } from '@clerk/clerk-react';
 import PhotoField from './PhotoField';
 import { uploadPhoto, removePhoto } from '../utils/photos';
+import { isCategoryWriteConflict } from '../utils/categoryWriteError';
 import ProductLink from './ProductLink';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Modal from '@mui/material/Modal';
@@ -228,8 +229,18 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
       }
     } catch (error) {
       setSaving(false);
-      if (photo) void removePhoto(getToken, fields.image_url);
       const issue = error.graphQLErrors?.[0];
+      const conflict = isCategoryWriteConflict(error);
+      // Keep the upload if the save outcome is unknown. The DB write may still
+      // finish, and deleting the new image before it commits can break the gift.
+      const rejected = conflict || ['constraint-violation', 'validation-failed', 'permission-error',
+        'access-denied', 'check-violation'].includes(issue?.extensions?.code) ||
+        error.message === 'Expected one linked profile';
+      if (photo && rejected) void removePhoto(getToken, fields.image_url);
+      if (conflict) {
+        setSaveError('Your list is changing. Please try saving again.');
+        return;
+      }
       const code = issue?.extensions?.code;
       const field = issue?.extensions?.path?.match(/\.(owner_id|is_public|category|image_url|url|name|description|price)\b/)?.[1];
       const constraint = issue?.message?.match(/\bpresents_(pkey|owner_id_fkey|\w+_key)\b/)?.[0];
