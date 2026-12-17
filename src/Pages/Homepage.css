@@ -42,6 +42,8 @@
   cursor: pointer;
 }
 .category-card strong { font-size: 1.12rem; color: var(--category-title); }
+.category-count { display: inline-flex; align-items: center; gap: 5px; }
+.category-count .category-hidden-icon { font-size: 1rem; }
 .category-card img, .category-card .gift-placeholder { width: 100%; height: 94px; object-fit: contain; margin-bottom: 8px; }
 .wishlist .gift-placeholder { color: var(--placeholder); }
 @media (max-width: 850px) {
@@ -146,14 +148,12 @@
   position: absolute;
   top: 5px;
   right: 6px;
-  display: flex;
-  gap: 2px;
 }
 .category-actions button {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -162,9 +162,10 @@
   cursor: pointer;
 }
 .category-actions button:hover { background: var(--icon-hover); }
-.wishlist:not(.list-view) .category-card:has(+ .category-actions) { padding-top: 48px; }
+.wishlist:not(.list-view) .category-card:has(+ .category-actions) { padding-top: 52px; }
 .list-view .category-actions { top: 50%; transform: translateY(-50%); }
-.list-view .category-card:has(+ .category-actions) { padding-right: 98px; }
+.list-view .category-card:has(+ .category-actions) { padding-right: 58px; }
+.category-actions-menu .MuiMenuItem-root.delete-category-action { color: var(--category-delete-color); }
 @media (max-width: 540px) {
   .list-view .category-card {
     grid-template-columns: 48px minmax(0, 1fr);
@@ -177,3 +178,47 @@
   .list-view .category-card span { align-self: start; }
 }
 .profile-fields strong { overflow-wrap: anywhere; }
+.profile-dialog.category-deletion .MuiDialog-paper { width: 460px; }
+.category-deletion h2 { overflow-wrap: anywhere; }
+.category-deletion .actions { gap: 8px; }
+.category-deletion .actions .confirm-category-deletion {
+  margin-inline-start: auto;
+  background: var(--category-delete-background);
+  color: var(--category-delete-text);
+  border-color: transparent;
+}
+.category-deletion .actions .confirm-category-deletion:enabled:hover { background: var(--category-delete-hover); }
+.category-deletion-details:empty { display: none; }
+.category-deletion-details p { margin: 0; }
+.category-deletion-details p + p { margin-top: 8px; color: var(--muted); }
+.category-check-status { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.category-deletion .category-deletion-feedback { border-radius: 12px; }
+.category-deletion .category-check-retry {
+  justify-self: start;
+  border-radius: 24px;
+  padding: 6px 16px;
+  background: var(--action-background);
+  color: var(--link);
+  text-transform: none;
+}
+.category-deletion .category-check-retry:hover { background: var(--option-hover); }
+.category-review-gifts { display: grid; gap: 8px; }
+.category-review-gifts .MuiListItemButton-root {
+  width: 100%;
+  min-height: 48px;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: var(--field-background);
+  color: var(--text);
+  font: 600 .9rem system-ui;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.category-review-gifts .MuiListItemButton-root:is(:hover, .Mui-focusVisible) { background: var(--option-hover); }
+.category-review-gifts .MuiSvgIcon-root { flex: none; color: var(--link); }
+@media (max-width: 480px) {
+  .category-deletion .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .category-deletion .actions .confirm-category-deletion { grid-column: 1 / -1; margin-inline-start: 0; }
+}

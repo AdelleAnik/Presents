@@ -1,4 +1,5 @@
 import CategoryEditor from "../Components/CategoryEditor";
+import CategoryDeletion from "../Components/CategoryDeletion";
 import HeaderTooltip from "../Components/HeaderTooltip";
 import Filter from "@mui/icons-material/TuneRounded";
 import Sort from "@mui/icons-material/SwapVertRounded";
@@ -109,6 +110,7 @@ function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profi
   const [order, setOrder] = useState("default");
 
   const categoryRefs = useRef(Object.create(null));
+  const wishlist = useRef(null);
 
   useEffect(() => {
     if (readOnly) return;
@@ -166,20 +168,37 @@ function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profi
 
   const goToGift = gift => openCategory(gift.category, gift.id);
 
+  async function refreshDashboard(message) {
+    try {
+      await refetch();
+      if (message) setNotice(message);
+    } catch {
+      setNotice(message ? `${message} Please reload to see the latest changes.` : "Please reload to see the latest changes.");
+    }
+  }
+
+  function closeCategoryDeletion(deleted) {
+    const trigger = categoryEdit.trigger;
+    setCategoryEdit(null);
+    requestAnimationFrame(() => {
+      const target = !deleted && trigger?.isConnected ? trigger : wishlist.current;
+      target?.focus();
+    });
+  }
 
   return (
     <div>
-      {!readOnly && categoryEdit && (
+      {!readOnly && categoryEdit?.action === "delete" && (
+        <CategoryDeletion category={categoryEdit.category} ownerId={profile.user_id} presents={presents}
+          categories={groupedPresents.map(([name]) => name)} getToken={getToken}
+          close={closeCategoryDeletion} refreshDashboard={refreshDashboard} />
+      )}
+      {!readOnly && categoryEdit && categoryEdit.action !== "delete" && (
         <CategoryEditor {...categoryEdit} categories={groupedPresents.map(([name]) => name)}
           close={() => setCategoryEdit(null)}
-          saved={async message => {
+          saved={message => {
             setCategoryEdit(null);
-            try {
-              await refetch();
-              setNotice(message);
-            } catch {
-              setNotice("Please reload to see the latest changes.");
-            }
+            void refreshDashboard(message);
           }} />
       )}
       {!readOnly && showForm && (
@@ -200,7 +219,7 @@ function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profi
           setFlyCard={setFlyCard}
         />
       )}
-      <section className={listView ? "wishlist list-view" : "wishlist"}>
+      <section ref={wishlist} tabIndex={-1} className={listView ? "wishlist list-view" : "wishlist"}>
         {readOnly && <h1>🎁 {profile.display_name.trim().split(/\s+/)[0]}’s wishlist</h1>}
         {presents.length > 0 && <div className="filters">
           <label><SearchIcon aria-hidden="true" />
@@ -222,12 +241,12 @@ function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profi
             {groupedPresents.map(([category, items]) => (
               <CategoryCard key={category} ref={el => { categoryRefs.current[category] = el; }}
                 category={category} items={items} onClick={() => openCategory(category)}
-                edit={readOnly ? undefined : action => {
-                  if (action !== "rename" && visibilityUnavailable) {
+                edit={readOnly ? undefined : (action, trigger) => {
+                  if ((action === "hide" || action === "show") && visibilityUnavailable) {
                     setNotice("Category visibility is not available yet.");
                     return;
                   }
-                  setCategoryEdit({ category, items, action });
+                  setCategoryEdit({ category, items, action, trigger });
                 }} />
             ))}
           </div>

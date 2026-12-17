@@ -5,11 +5,10 @@ import ProductLink from './ProductLink';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import Modal from '@mui/material/Modal';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
-import { Grid, TextField, Typography, Button, IconButton, FormControl, Autocomplete, Dialog, DialogContent, DialogActions, DialogTitle, Grow, Snackbar } from '@mui/material';
+import { Grid, TextField, Typography, Button, FormControl, Autocomplete } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
-import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import { motion } from 'framer-motion';
 import './AddItemForm.css';
@@ -19,14 +18,6 @@ import { addOwnedPresent } from '../utils/addOwnedPresent';
 export const ADD_PRESENT = gql`
   mutation AddPresent($gift: presents_insert_input!) {
     insert_presents(objects: [$gift]) {
-      affected_rows
-    }
-  }
-`;
-
-const DELETE_PRESENTS_BY_CATEGORY = gql`
-  mutation DeletePresentsByCategory($category: String!) {
-    delete_presents(where: { category: { _eq: $category } }) {
       affected_rows
     }
   }
@@ -152,12 +143,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
   const client = useApolloClient();
   const [addPresent] = useMutation(ADD_PRESENT);
   const [updatePresent] = useMutation(UPDATE_PRESENT);
-  const [deletePresents] = useMutation(DELETE_PRESENTS_BY_CATEGORY);
 
 
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [openDeleteModal, setOpenDeleteModal] = useState(false);
-  const [categoryToDelete, setCategoryToDelete] = useState('');
   const [saveError, setSaveError] = useState('');
 
   const sparkleBurst = (x, y) => {
@@ -276,7 +263,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
       ref={setModal}
       className="gift-modal"
       onClick={event => {
-        if (event.target === event.currentTarget && !saving && !openDeleteModal) onClose();
+        if (event.target === event.currentTarget && !saving) onClose();
       }}
     >
       <motion.form
@@ -380,18 +367,6 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
                         <li key={key} {...props}>
                           <span className="category-name">{option}</span>
                           {props['aria-selected'] && <CheckRounded fontSize="small" />}
-                          <IconButton
-                            type="button"
-                            aria-label={`Delete category ${option}`}
-                            onMouseDown={event => event.preventDefault()}
-                            onClick={event => {
-                              event.stopPropagation();
-                              setCategoryToDelete(option);
-                              setOpenDeleteModal(true);
-                            }}
-                          >
-                            <DeleteIcon fontSize="small" />
-                          </IconButton>
                         </li>
                       )}
                       renderInput={(params) => (
@@ -485,74 +460,6 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
             {saving ? 'Saving...' : isEditMode ? 'Update' : 'Add'}
           </Button>
         </div>
-
-        <Dialog
-          open={openDeleteModal}
-          onClose={() => setOpenDeleteModal(false)}
-          TransitionComponent={Grow}
-          BackdropProps={{
-            style: {
-              backdropFilter: 'blur(5px)',
-              backgroundColor: 'rgba(0, 0, 0, 0.3)',
-            },
-          }}
-          PaperProps={{
-            sx: {
-              borderRadius: 4,
-              p: 3,
-              boxShadow: 6,
-              background: 'var(--surface)',
-            },
-          }}
-        >
-          <DialogTitle sx={{ fontWeight: 'bold', color: 'error.main' }}>
-            ⚠️ Confirm Deletion
-          </DialogTitle>
-
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete all items under the category "<strong>{categoryToDelete}</strong>"?
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setOpenDeleteModal(false)} variant="outlined">
-              Cancel
-            </Button>
-            <Button
-              variant="contained"
-              color="error"
-              onClick={async () => {
-                try {
-                  await deletePresents({
-                    variables: { category: categoryToDelete },
-
-                  });
-                  for (const gift of presents) {
-                    if (gift.category === categoryToDelete) void removePhoto(getToken, gift.image_url);
-                  }
-                  if (formData.category === categoryToDelete) {
-                    setFormData((prev) => ({ ...prev, category: '' }));
-                  }
-                  setOpenDeleteModal(false);
-                  setSnackbarOpen(true);
-                  onSuccess();
-                } catch (err) {
-                  console.error('Error deleting category:', err);
-                  alert('Something went wrong while deleting.');
-                }
-              }}
-            >
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
-        <Snackbar
-          open={snackbarOpen}
-          autoHideDuration={3000}
-          onClose={() => setSnackbarOpen(false)}
-          message={`Category deleted.`}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        />
 
       </motion.form>
     </Modal>

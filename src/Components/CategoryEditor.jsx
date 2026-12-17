@@ -28,7 +28,7 @@ function updateError(error) {
 export default function CategoryEditor({ category, items, categories, close, saved, action }) {
   const rename = action === "rename";
   const show = action === "show";
-  const title = rename ? "Rename category" : show ? "Show category?" : "Hide category?";
+  const title = rename ? "Rename category" : `${show ? "Show" : "Hide"} ${category}?`;
   const [name, setName] = useState(category);
   const [error, setError] = useState("");
   const [change, { loading }] = useMutation(CHANGE_CATEGORY);
@@ -61,12 +61,9 @@ export default function CategoryEditor({ category, items, categories, close, sav
         <div className="profile-fields">
           {rename ? <label>Category name
             <input autoFocus value={name} onChange={event => { setName(event.target.value); setError(""); }} />
-          </label> : <>
-            <strong>{category}</strong>
-            <span>{show
-              ? "Only gifts marked public will appear on your public profile. Private gifts stay private."
-              : "This category and its gifts will disappear from your public profile, including gifts you add later. Your individual gift settings will stay the same."}</span>
-          </>}
+          </label> : <span>{show
+            ? "Public gifts in this category will be visible on your profile again. Private gifts remain private."
+            : "All gifts in this category, including future additions, will be hidden from your public profile."}</span>}
           {error && <small role="alert">{error}</small>}
         </div>
         <div className="actions">

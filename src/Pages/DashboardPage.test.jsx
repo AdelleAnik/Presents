@@ -1,9 +1,10 @@
 import { CHANGE_CATEGORY } from "../Components/CategoryEditor";
+import { CATEGORY_GIFTS, DELETE_CATEGORY_GIFTS } from "../Components/CategoryDeletion";
 import { useUser } from "@clerk/clerk-react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MockedProvider } from "@apollo/client/testing";
+import { MockedProvider, MockLink } from "@apollo/client/testing";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
-import { gql } from "@apollo/client";
+import { ApolloLink, gql, HttpLink } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { CLAIM_HANDLE, UPDATE_PROFILE } from "../Components/ProfileTools";
@@ -46,10 +47,10 @@ test("does not display ambiguous results", async () => {
   expect(screen.queryByText("Ana")).toBeNull();
 });
 
-function renderCategories(mocks) {
+function renderCategories(mocks, getToken) {
   const refetch = vi.fn().mockResolvedValue({});
   render(<MockedProvider mocks={mocks} addTypename={false}>
-    <MemoryRouter><Homepage profile={profile} refetch={refetch} /></MemoryRouter>
+    <MemoryRouter><Homepage profile={profile} refetch={refetch} getToken={getToken} /></MemoryRouter>
   </MockedProvider>);
   return refetch;
 }
@@ -496,8 +497,8 @@ test("renames only the selected category without changing gift visibility", asyn
     } },
     result: { data: { update_presents: { affected_rows: 2 } } },
   }]);
-  fireEvent.click(screen.getByLabelText("Rename Books"));
-  const input = screen.getByLabelText("Category name");
+  await chooseCategoryAction("Rename category");
+  const input = await screen.findByLabelText("Category name");
   fireEvent.change(input, { target: { value: "  " } });
   fireEvent.click(screen.getByText("Save"));
   expect(screen.getByRole("alert")).toHaveTextContent("Enter a category name");
@@ -510,8 +511,8 @@ test("renames only the selected category without changing gift visibility", asyn
 test("prevents merging categories and allows canceling in list view", async () => {
   show([{ ...profile, gifts: [...profile.gifts, { ...profile.gifts[0], id: 3, category: "Art" }] }]);
   fireEvent.click(await screen.findByLabelText("List view"));
-  fireEvent.click(screen.getByLabelText("Rename Books"));
-  fireEvent.change(screen.getByLabelText("Category name"), { target: { value: " art " } });
+  await chooseCategoryAction("Rename category");
+  fireEvent.change(await screen.findByLabelText("Category name"), { target: { value: " art " } });
   fireEvent.click(screen.getByText("Save"));
   expect(screen.getByRole("alert")).toHaveTextContent("already exists");
   fireEvent.click(screen.getByText("Cancel"));
@@ -529,9 +530,18 @@ test.each([false, true])("toggles category visibility independently of individua
     result: { data: { update_presents: { affected_rows: 2 } } },
   }]}><MemoryRouter><Homepage profile={owner} refetch={refetch} /></MemoryRouter></MockedProvider>);
   const action = hidden ? "Show" : "Hide";
-  fireEvent.click(screen.getByLabelText(action + " Books"));
+  const category = screen.getByRole("button", { name: /Books.*2 items/ });
+  const indicator = within(category).queryByRole("img", { name: "Hidden category" });
+  if (hidden) expect(indicator).toBeInTheDocument();
+  else expect(indicator).toBeNull();
+  await chooseCategoryAction(action + " category");
   expect(refetch).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText(action + " category"));
+  const dialog = await screen.findByRole("dialog", { name: `${action} Books?` });
+  expect(within(dialog).getByText(hidden
+    ? "Public gifts in this category will be visible on your profile again. Private gifts remain private."
+    : "All gifts in this category, including future additions, will be hidden from your public profile.")).toBeInTheDocument();
+  expect(within(dialog).queryByText("Books")).toBeNull();
+  fireEvent.click(within(dialog).getByText(action + " category"));
   await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
 });
 
@@ -542,7 +552,7 @@ test("keeps the dashboard usable before category permissions are installed", asy
     ] } },
     { request: { query: LEGACY_DASHBOARD }, result: { data: { users: [profile] } } },
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  fireEvent.click(await screen.findByLabelText("Hide Books"));
+  await chooseCategoryAction("Hide category");
   expect(await screen.findByText("Category visibility is not available yet.")).toBeInTheDocument();
 });
 
@@ -557,10 +567,293 @@ test("explains missing category visibility write access without exposing request
       extensions: { code: "validation-failed" },
     }] },
   }]);
-  fireEvent.click(screen.getByLabelText("Hide Books"));
-  fireEvent.click(screen.getByText("Hide category"));
+  await chooseCategoryAction("Hide category");
+  fireEvent.click(within(await screen.findByRole("dialog")).getByText("Hide category"));
   const warning = await screen.findByRole("alert");
   expect(warning).toHaveTextContent("UPDATE permission for presents.category_hidden");
   expect(warning).not.toHaveTextContent("private-details");
   expect(refresh).not.toHaveBeenCalled();
+});
+
+async function chooseCategoryAction(name) {
+  fireEvent.click(await screen.findByRole("button", { name: "Actions for Books" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
+function categoryPage(gifts, after, ownerId = 7) {
+  return {
+    request: { query: CATEGORY_GIFTS, variables: { where: {
+      category: { _eq: "Books" }, ...(after === undefined ? {} : { id: { _gt: after } }),
+    } } },
+    result: { data: { users: [{ user_id: ownerId, gifts }] } },
+  };
+}
+
+function deleteCategoryResult(ids, returning) {
+  return {
+    request: { query: DELETE_CATEGORY_GIFTS, variables: { where: {
+      category: { _eq: "Books" }, id: { _in: ids },
+    } } },
+    result: vi.fn(() => ({ data: { delete_presents: { affected_rows: returning.length, returning } } })),
+  };
+}
+
+function confirmDeletionButton() {
+  return screen.getByRole("button", { name: "Delete category and gifts" });
+}
+
+function mockCategoryHttp({ mutationError, verificationError } = {}) {
+  let gifts = profile.gifts;
+  const remove = vi.fn();
+  const readAfterDeletion = vi.fn();
+  const response = vi.fn(body => Promise.resolve(Response.json(body, { status: 200 })));
+  const reject = (message, code = "validation-failed") => response({ errors: [{ message, extensions: { code } }] });
+  const link = new HttpLink({ uri: "https://hasura.invalid/graphql", fetch: (_, { body }) => {
+    const { operationName, variables: { where } } = JSON.parse(body);
+    if (operationName === "DeleteCategoryGifts") remove(where);
+    if (Object.hasOwn(where, "owner_id")) return reject("field 'owner_id' not found in type: 'presents_bool_exp'");
+    if (operationName === "DeleteCategoryGifts") {
+      if (mutationError) return reject(mutationError);
+      const returning = gifts.filter(gift => gift.category === where.category._eq && where.id._in.includes(gift.id));
+      gifts = gifts.filter(gift => !returning.includes(gift));
+      return response({ data: { delete_presents: { affected_rows: returning.length, returning } } });
+    }
+    if (gifts.length === 0) {
+      readAfterDeletion();
+      if (verificationError) return reject(verificationError, "unexpected");
+    }
+    const page = gifts.filter(gift => gift.category === where.category._eq && (!where.id || gift.id > where.id._gt));
+    return response({ data: { users: [{ user_id: 7, gifts: page }] } });
+  } });
+  const refresh = vi.fn().mockResolvedValue({});
+  render(<MockedProvider link={link}><MemoryRouter><Homepage profile={profile} refetch={refresh} /></MemoryRouter></MockedProvider>);
+  return { remove, readAfterDeletion, response };
+}
+
+test("deletes with the user role schema that omits owner_id from presents_bool_exp", async () => {
+  const { remove, readAfterDeletion } = mockCategoryHttp();
+  await chooseCategoryAction("Delete category");
+  await waitFor(() => expect(confirmDeletionButton()).toBeEnabled());
+  fireEvent.click(confirmDeletionButton());
+  expect(await screen.findByText("Category and gifts deleted.")).toBeInTheDocument();
+  expect(remove).toHaveBeenCalledExactlyOnceWith({ category: { _eq: "Books" }, id: { _in: [1, 2] } });
+  expect(readAfterDeletion).toHaveBeenCalledOnce();
+});
+
+test("distinguishes an HTTP 200 GraphQL mutation rejection from a verification failure", async () => {
+  const { remove, readAfterDeletion, response } = mockCategoryHttp({ mutationError: "delete_presents unavailable" });
+  await chooseCategoryAction("Delete category");
+  await waitFor(() => expect(confirmDeletionButton()).toBeEnabled());
+  fireEvent.click(confirmDeletionButton());
+  expect(await screen.findByRole("alert")).toHaveTextContent("Hasura rejected the deletion request");
+  expect(confirmDeletionButton()).toBeDisabled();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(readAfterDeletion).not.toHaveBeenCalled();
+  expect(response).toHaveBeenLastCalledWith({ errors: [expect.objectContaining({ message: "delete_presents unavailable" })] });
+});
+
+test("finalizes a confirmed deletion when the follow-up query returns GraphQL errors", async () => {
+  const { remove, readAfterDeletion } = mockCategoryHttp({ verificationError: "Could not read gifts" });
+  await chooseCategoryAction("Delete category");
+  await waitFor(() => expect(confirmDeletionButton()).toBeEnabled());
+  fireEvent.click(confirmDeletionButton());
+  expect(await screen.findByText("2 gifts deleted. Could not check for remaining gifts.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(readAfterDeletion).toHaveBeenCalledOnce();
+});
+
+test("opens the category menu without navigating and restores keyboard focus on Escape", async () => {
+  renderCategories([]);
+  const trigger = screen.getByRole("button", { name: "Actions for Books" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  const menu = screen.getByRole("menu", { name: "Actions for Books" });
+  const rename = within(menu).getByRole("menuitem", { name: "Rename category" });
+  expect(rename).toHaveFocus();
+  fireEvent.keyDown(rename, { key: "ArrowDown" });
+  const hide = within(menu).getByRole("menuitem", { name: "Hide category" });
+  expect(hide).toHaveFocus();
+  fireEvent.keyDown(hide, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole("button", { name: /Books.*2 items/ })).toBeInTheDocument();
+});
+
+test("visitors cannot open category actions", () => {
+  render(<MockedProvider><MemoryRouter><Homepage profile={profile} readOnly /></MemoryRouter></MockedProvider>);
+  expect(screen.getByRole("button", { name: /Books.*2 items/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Actions for Books" })).toBeNull();
+});
+
+test("counts all pages, including private and hidden gifts, and cancels without writes", async () => {
+  const privateGift = { ...profile.gifts[1], category_hidden: true };
+  const hiddenGift = { ...profile.gifts[0], category_hidden: true };
+  const deletion = deleteCategoryResult([1, 2], []);
+  const firstPage = { ...categoryPage([hiddenGift]), delay: 100 };
+  const refresh = renderCategories([firstPage, categoryPage([privateGift], 1), categoryPage([], 2), deletion]);
+  await chooseCategoryAction("Delete category");
+  expect(await screen.findByText("Checking gifts…")).toBeInTheDocument();
+  expect(confirmDeletionButton()).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  expect(screen.getByRole("dialog", { name: "Delete Books?" })).toBeInTheDocument();
+  expect(await screen.findByText("This will permanently delete this category and its 2 gifts.")).toBeInTheDocument();
+  expect(screen.getByText("Move gifts first if you want to keep them.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(refresh).not.toHaveBeenCalled();
+  expect(deletion.result).not.toHaveBeenCalled();
+});
+
+test.each([false, true])("moves only the selected gift during review (existing destination: %s)", async existing => {
+  const [selected, second] = profile.gifts;
+  const third = { ...second, id: 3, name: "Book 3" };
+  const originalDestination = existing ? [{ ...second, id: 4, name: "Sketchbook", category: "Art", category_hidden: true }] : [];
+  const original = [selected, second, third];
+  const { id, category_hidden, ...fields } = selected;
+  const changes = { ...fields, category: "Art" };
+  const updated = { ...profile, gifts: [second, third, ...originalDestination, { id, ...changes, category_hidden: existing }] };
+  const update = vi.fn(() => ({ data: { update_presents_by_pk: { id } } }));
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([{ ...profile, gifts: [...original, ...originalDestination] }]),
+    categoryPage(original), categoryPage([], 3),
+    { request: { query: UPDATE_PRESENT, variables: { id, changes } }, result: update },
+    dashboardResult([updated]), categoryPage([second, third]), categoryPage([], 3),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  await chooseCategoryAction("Delete category");
+  await screen.findByText(/its 3 gifts/);
+  fireEvent.click(screen.getByRole("button", { name: "Review gifts" }));
+  expect(screen.queryByRole("button", { name: "Delete category and gifts" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Book 1" }));
+  const category = screen.getByRole("combobox", { name: "Category" });
+  if (existing) {
+    fireEvent.mouseDown(category);
+    fireEvent.click(await screen.findByRole("option", { name: "Art" }));
+  } else {
+    fireEvent.change(category, { target: { value: "Art" } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  await screen.findByRole("button", { name: "Edit Book 2" });
+  expect(screen.getByRole("button", { name: "Edit Book 3" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Edit Book 1" })).toBeNull();
+  expect(update).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Back to confirmation" }));
+  expect(screen.getByText("This will permanently delete this category and its 2 gifts.")).toBeInTheDocument();
+  expect(confirmDeletionButton()).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Actions for Books" })).toHaveFocus());
+  expect(screen.getByRole("button", { name: /Books.*2 items/ })).toBeInTheDocument();
+  const destination = await screen.findByRole("button", { name: existing ? /Art.*2 items.*Hidden/ : /Art.*1 item/ });
+  fireEvent.click(destination);
+  expect(screen.getByText("Book 1")).toBeInTheDocument();
+  expect(screen.queryByText("Book 2")).toBeNull();
+  expect(screen.queryByText("Book 3")).toBeNull();
+});
+
+test("moving the last gift closes the workflow and refreshes the dashboard without deletion", async () => {
+  const [selected] = profile.gifts;
+  const { id, category_hidden, ...fields } = selected;
+  const changes = { ...fields, category: "Art" };
+  const operations = [];
+  const link = ApolloLink.from([
+    new ApolloLink((operation, forward) => {
+      operations.push(operation.operationName);
+      return forward(operation);
+    }),
+    new MockLink([
+      dashboardResult([{ ...profile, gifts: [selected] }]), categoryPage([selected]), categoryPage([], 1),
+      { request: { query: UPDATE_PRESENT, variables: { id, changes } }, result: { data: { update_presents_by_pk: { id } } } },
+      categoryPage([]), dashboardResult([{ ...profile, gifts: [{ ...selected, category: "Art" }] }]),
+    ], false),
+  ]);
+  render(<MockedProvider link={link} addTypename={false}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  await chooseCategoryAction("Delete category");
+  await screen.findByText(/its 1 gift\./);
+  fireEvent.click(screen.getByRole("button", { name: "Review gifts" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Book 1" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Category" }), { target: { value: "Art" } });
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  expect(await screen.findByText("Gift updated. Books is now empty.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Actions for Books" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Actions for Art" })).toBeInTheDocument();
+  expect(operations.filter(name => /^(Update|Delete|Change)/.test(name))).toEqual(["UpdatePresent"]);
+});
+
+test("requires reconfirmation when membership changes at the same count and submits a scoped deletion once", async () => {
+  const [first, second] = profile.gifts;
+  const newGift = { ...second, id: 3, name: "New gift" };
+  const otherCategory = { ...second, category: "Art" };
+  const deletion = deleteCategoryResult([1, 3], [first, newGift].map(({ id, image_url }) => ({ id, image_url })));
+  const changed = categoryPage([first, newGift]);
+  render(<MockedProvider addTypename={false} mocks={[
+    dashboardResult([profile]), categoryPage([first, second]), categoryPage([], 2),
+    { ...changed, maxUsageCount: 2 }, { ...categoryPage([], 3), maxUsageCount: 2 }, dashboardResult([profile]),
+    deletion, categoryPage([]), dashboardResult([{ ...profile, gifts: [otherCategory] }]),
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  await chooseCategoryAction("Delete category");
+  await screen.findByText(/its 2 gifts/);
+  fireEvent.click(confirmDeletionButton());
+  expect(await screen.findByRole("alert")).toHaveTextContent("changed");
+  expect(deletion.result).not.toHaveBeenCalled();
+  const confirm = confirmDeletionButton();
+  fireEvent.click(confirm);
+  expect(confirm).toBeDisabled();
+  fireEvent.click(confirm);
+  expect(await screen.findByText("Category and gifts deleted.")).toBeInTheDocument();
+  expect(deletion.result).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "Actions for Books" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Actions for Art" })).toBeInTheDocument();
+});
+
+test("fails closed if the category read returns a different owner", async () => {
+  renderCategories([categoryPage(profile.gifts, undefined, 8)]);
+  await chooseCategoryAction("Delete category");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load gifts");
+  expect(confirmDeletionButton()).toBeDisabled();
+});
+
+test("requires a fresh count after a failed deletion before allowing another attempt", async () => {
+  const { request } = deleteCategoryResult([1, 2], []);
+  const refresh = renderCategories([
+    { ...categoryPage(profile.gifts), maxUsageCount: 2 }, { ...categoryPage([], 2), maxUsageCount: 2 },
+    { request, error: new Error("Connection lost") }, categoryPage([]),
+  ]);
+  await chooseCategoryAction("Delete category");
+  await screen.findByText(/its 2 gifts/);
+  fireEvent.click(confirmDeletionButton());
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not confirm the deletion result");
+  expect(confirmDeletionButton()).toBeDisabled();
+  expect(refresh).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Check gifts again" }));
+  await screen.findByText("No gifts remain in this category.");
+  expect(confirmDeletionButton()).toBeDisabled();
+  expect(screen.queryByText("Category and gifts deleted.")).toBeNull();
+});
+
+test("reports a partial deletion and cleans up only the photo returned for a deleted gift", async () => {
+  const deletedPhoto = `/api/photo?id=${"a".repeat(24)}-${"b".repeat(32)}`;
+  const keptPhoto = `/api/photo?id=${"a".repeat(24)}-${"c".repeat(32)}`;
+  const [first, second] = profile.gifts.map((gift, index) => ({ ...gift, image_url: index ? keptPhoto : deletedPhoto }));
+  const fetchPhoto = vi.fn().mockResolvedValue({ ok: false });
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("fetch", fetchPhoto);
+  try {
+    const refresh = renderCategories([
+      { ...categoryPage([first, second]), maxUsageCount: 2 }, { ...categoryPage([], 2), maxUsageCount: 2 },
+      deleteCategoryResult([1, 2], [{ id: 1, image_url: deletedPhoto }]), categoryPage([]),
+    ], vi.fn().mockResolvedValue("test-token"));
+    await chooseCategoryAction("Delete category");
+    await screen.findByText(/its 2 gifts/);
+    fireEvent.click(confirmDeletionButton());
+    const feedback = await screen.findByRole("alert");
+    expect(feedback).toHaveTextContent("1 of 2 confirmed gifts deleted");
+    expect(feedback).toHaveTextContent("Some gift photos could not be cleaned up");
+    expect(fetchPhoto).toHaveBeenCalledExactlyOnceWith(deletedPhoto, expect.objectContaining({ method: "DELETE" }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(confirmDeletionButton()).toBeDisabled();
+  } finally {
+    vi.unstubAllGlobals();
+    warning.mockRestore();
+  }
 });
