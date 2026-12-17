@@ -441,6 +441,8 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', flexShrink: 0 }}>
           <Button
             type="button"
+            // Keep the keyboard from moving the button before the click lands.
+            onMouseDown={event => event.preventDefault()}
             disabled={saving} onClick={onClose}
             variant="outlined"
             sx={{

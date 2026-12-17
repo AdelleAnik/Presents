@@ -1,6 +1,6 @@
 import { CHANGE_CATEGORY } from "../Components/CategoryEditor";
 import { useUser } from "@clerk/clerk-react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
@@ -75,6 +75,24 @@ test.each([
   fireEvent.click(form.parentElement);
   expect(form).not.toBeInTheDocument();
   expect(document.body.style.overflow).toBe(originalOverflow);
+  expect(refetch).not.toHaveBeenCalled();
+});
+
+test("Cancel closes the gift form on the first click while a field has focus", () => {
+  const refetch = renderList([]);
+  fireEvent.click(screen.getByLabelText("Add gift"));
+  const form = screen.getByRole("dialog", { name: "Add a Gift" });
+  const name = within(form).getByRole("textbox", { name: /name/i });
+  act(() => name.focus());
+  fireEvent.change(name, { target: { value: "Draft gift" } });
+
+  const cancel = within(form).getByRole("button", { name: "Cancel" });
+  // Prevent the focus transfer that can dismiss the mobile keyboard before click.
+  expect(fireEvent.mouseDown(cancel)).toBe(false);
+  expect(name).toHaveFocus();
+  fireEvent.click(cancel);
+
+  expect(form).not.toBeInTheDocument();
   expect(refetch).not.toHaveBeenCalled();
 });
 
