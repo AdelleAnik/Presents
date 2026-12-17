@@ -13,7 +13,7 @@ import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD, LEGACY_DASHBOARD } from ".
 vi.mock("@clerk/clerk-react", () => ({ UserButton: Object.assign(({ children }) => <>{children}</>, {
     MenuItems: ({ children }) => <>{children}</>,
     Action: ({ label, onClick }) => <button onClick={onClick}>{label}</button>,
-  }), useUser: vi.fn(() => ({ user: null })), useAuth: () => ({}) }));
+  }), useUser: vi.fn(() => ({ user: null })), useAuth: () => ({ isSignedIn: true }) }));
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
@@ -29,6 +29,11 @@ function show(users) {
     <MemoryRouter><DashboardPage /></MemoryRouter>
   </MockedProvider>);
 }
+
+test("the dashboard brand links to the dashboard", () => {
+  show([profile]);
+  expect(screen.getByRole("link", { name: "Presents" })).toHaveAttribute("href", "/dashboard");
+});
 
 test("shows the linked profile and count", async () => {
   show([profile]);

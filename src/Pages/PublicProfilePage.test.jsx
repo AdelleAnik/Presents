@@ -8,6 +8,7 @@ import PublicProfilePage from './PublicProfilePage';
 vi.mock('@clerk/clerk-react', async () => {
   const { useSettings } = await import('../themes/ThemeSettings');
   return {
+    useAuth: () => ({ isSignedIn: Boolean(useSettings()) }),
     SignedIn: ({ children }) => useSettings() ? children : null,
     SignedOut: ({ children }) => useSettings() ? null : children,
   };
@@ -24,6 +25,31 @@ const request = {
   }`,
   variables: { username: 'ana' },
 };
+
+test.each([
+  [true, 'Dashboard'],
+  [false, 'Landing page'],
+])('the public profile brand navigates correctly (signed in: %s)', async (signedIn, heading) => {
+  const viewer = signedIn ? {} : null;
+  const mock = {
+    request,
+    result: { data: { users: [{ username: 'ana', display_name: 'Ana', avatar_url: null, gifts: [] }] } },
+  };
+  render(
+    <MockedProvider mocks={[mock]}>
+      <MemoryRouter initialEntries={['/u/ana']}>
+        <Routes>
+          <Route path="/u/:username" element={<ThemeSettings user={viewer}><PublicProfilePage /></ThemeSettings>} />
+          <Route path="/dashboard" element={<h1>Dashboard</h1>} />
+          <Route path="/" element={<h1>Landing page</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Presents' }));
+  expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+});
 
 test.each([false, true])('shows public gifts with the viewer theme (signed in: %s)', async signedIn => {
   const viewer = signedIn ? {

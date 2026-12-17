@@ -2,13 +2,14 @@ import ThemePicker from "./themes/ThemePicker";
 import "./App.css";
 import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import { SignedIn, SignedOut, SignIn, SignUp, UserButton } from "@clerk/clerk-react";
+import BrandLink from "./Components/BrandLink";
 import PublicProfilePage from "./Pages/PublicProfilePage";
 import DashboardPage from "./Pages/DashboardPage";
 
 function AuthPage({ children }) {
   return (
     <main className="auth-page">
-      <Link className="auth-brand" to="/"><span aria-hidden="true">🎁</span> Presents</Link>
+      <BrandLink className="auth-brand"><span aria-hidden="true">🎁</span> Presents</BrandLink>
       {children}
     </main>
   );
@@ -18,7 +19,7 @@ function Home() {
   return (
     <main className="shell">
       <header className="topbar">
-        <Link className="brand" to="/">Presents</Link>
+        <BrandLink />
         <ThemePicker />
         <SignedOut><Link to="/sign-in">Sign in</Link></SignedOut>
         <SignedIn><UserButton /></SignedIn>
