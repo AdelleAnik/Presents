@@ -26,7 +26,7 @@ function Card({ item, onEdit, onDelete, cardRef, highlight }) {
         </div>
       </Wrapper>
       {onEdit && onDelete && <>
-      <span className="visibility">{item.is_public ? 'Public' : 'Private'}</span>
+      <span className="visibility">{!item.is_public ? 'Private' : item.category_hidden ? 'Hidden' : 'Public'}</span>
       <div className="card-actions">
         <Tooltip title="Edit Gift">
           <button aria-label="Edit gift" onClick={() => onEdit(item)}><EditIcon fontSize="small" /></button>

@@ -10,17 +10,20 @@ import { Link } from "react-router-dom";
 import ProfileTools from "../Components/ProfileTools";
 import ListLoader from "../Components/ListLoader";
 
-export const MY_DASHBOARD = gql`
+const dashboardQuery = includeVisibility => gql`
   query MyDashboard {
     users(limit: 2) {
       user_id
       username
       display_name
       avatar_url
-      gifts: owner(order_by: {id: desc}) { id category name price description url image_url is_public }
+      gifts: owner(order_by: {id: desc}) { id category name price description url image_url is_public ${includeVisibility ? "category_hidden" : ""} }
     }
   }
 `;
+
+export const MY_DASHBOARD = dashboardQuery(true);
+export const LEGACY_DASHBOARD = dashboardQuery(false);
 
 export const CREATE_PROFILE = gql`
   mutation CreateProfile($username: String!, $displayName: String!) {
@@ -77,7 +80,12 @@ function FirstLogin({ refetch }) {
 export default function DashboardPage() {
   const [editing, setEditing] = useState(null);
   const { getToken } = useAuth();
-  const { data, loading, error, refetch } = useQuery(MY_DASHBOARD, {
+  const [legacy, setLegacy] = useState(false);
+  const { data, loading, error, refetch } = useQuery(legacy ? LEGACY_DASHBOARD : MY_DASHBOARD, {
+    onError: err => {
+      if (err.graphQLErrors?.some(issue => issue.extensions?.code === "validation-failed" &&
+          issue.message.includes("category_hidden"))) setLegacy(true);
+    },
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: false,
   });
@@ -111,7 +119,7 @@ export default function DashboardPage() {
         <>
           <ProfileTools editing={editing ?? generatedHandle(profile.username)} onClose={() => setEditing(false)}
             publicPath={publicPath} key={profile.username} profile={profile} refetch={refetch} />
-          <Homepage getToken={getToken} profile={profile} refetch={refetch} />
+          <Homepage visibilityUnavailable={legacy} getToken={getToken} profile={profile} refetch={refetch} />
         </>
       )}
     </main>

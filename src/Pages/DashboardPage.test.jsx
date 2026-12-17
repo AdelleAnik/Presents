@@ -1,3 +1,4 @@
+import { CHANGE_CATEGORY } from "../Components/CategoryEditor";
 import { useUser } from "@clerk/clerk-react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
@@ -6,7 +7,7 @@ import { gql } from "@apollo/client";
 import Homepage, { DELETE_PRESENT } from "./Homepage";
 import { ADD_PRESENT, UPDATE_PRESENT } from "../Components/AddItemForm";
 import { CLAIM_HANDLE, UPDATE_PROFILE } from "../Components/ProfileTools";
-import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD } from "./DashboardPage";
+import DashboardPage, { CREATE_PROFILE, MY_DASHBOARD, LEGACY_DASHBOARD } from "./DashboardPage";
 
 vi.mock("@clerk/clerk-react", () => ({ UserButton: Object.assign(({ children }) => <>{children}</>, {
     MenuItems: ({ children }) => <>{children}</>,
@@ -18,7 +19,7 @@ vi.mock("../Animations/GiftSpinner", () => ({ default: () => null }));
 
 const profile = { user_id: 7, username: "ana", avatar_url: null, display_name: "Ana", gifts: [1, 2].map(id => ({
   id, category: "Books", name: "Book " + id, price: "20", description: "Fiction",
-  image_url: "", url: "https://example.com", is_public: id === 1,
+  image_url: "", url: "https://example.com", category_hidden: false, is_public: id === 1,
 })) };
 
 function show(users) {
@@ -45,11 +46,16 @@ test("does not display ambiguous results", async () => {
   expect(screen.queryByText("Ana")).toBeNull();
 });
 
-function renderList(mocks) {
+function renderCategories(mocks) {
   const refetch = vi.fn().mockResolvedValue({});
   render(<MockedProvider mocks={mocks} addTypename={false}>
     <MemoryRouter><Homepage profile={profile} refetch={refetch} /></MemoryRouter>
   </MockedProvider>);
+  return refetch;
+}
+
+function renderList(mocks) {
+  const refetch = renderCategories(mocks);
   fireEvent.click(screen.getByText("Books"));
   return refetch;
 }
@@ -135,7 +141,7 @@ test("autofill shows checks and waits for Add before flagging category", async (
 });
 
 test("editing validates a supplied link and allows removing price and link", async () => {
-  const { id, ...changes } = profile.gifts[0];
+  const { id, category_hidden, ...changes } = profile.gifts[0];
   const refetch = renderList([{
     request: { query: UPDATE_PRESENT, variables: { id, changes: { ...changes, url: "", price: "" } } },
     result: { data: { update_presents_by_pk: { id } } },
@@ -204,7 +210,7 @@ test("adds a private gift linked to the current profile and normalizes decimal c
 });
 
 test("changes visibility without sending owner or primary key as edits", async () => {
-  const { id, ...changes } = profile.gifts[0];
+  const { id, category_hidden, ...changes } = profile.gifts[0];
   const refetch = renderList([{
     request: { query: UPDATE_PRESENT, variables: { id, changes: { ...changes, is_public: false } } },
     result: { data: { update_presents_by_pk: { id } } },
@@ -462,4 +468,81 @@ test("reuses a photo across category navigation and releases it on leaving the l
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("renames only the selected category without changing gift visibility", async () => {
+  const refetch = renderCategories([{
+    request: { query: CHANGE_CATEGORY, variables: {
+      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
+      changes: { category: "Stories" },
+    } },
+    result: { data: { update_presents: { affected_rows: 2 } } },
+  }]);
+  fireEvent.click(screen.getByLabelText("Rename Books"));
+  const input = screen.getByLabelText("Category name");
+  fireEvent.change(input, { target: { value: "  " } });
+  fireEvent.click(screen.getByText("Save"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter a category name");
+  fireEvent.change(input, { target: { value: " Stories " } });
+  fireEvent.click(screen.getByText("Save"));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("prevents merging categories and allows canceling in list view", async () => {
+  show([{ ...profile, gifts: [...profile.gifts, { ...profile.gifts[0], id: 3, category: "Art" }] }]);
+  fireEvent.click(await screen.findByLabelText("List view"));
+  fireEvent.click(screen.getByLabelText("Rename Books"));
+  fireEvent.change(screen.getByLabelText("Category name"), { target: { value: " art " } });
+  fireEvent.click(screen.getByText("Save"));
+  expect(screen.getByRole("alert")).toHaveTextContent("already exists");
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.getByText("Books")).toBeInTheDocument();
+});
+
+test.each([false, true])("toggles category visibility independently of individual gifts (hidden: %s)", async hidden => {
+  const refetch = vi.fn().mockResolvedValue({});
+  const owner = { ...profile, gifts: profile.gifts.map(item => ({ ...item, category_hidden: hidden })) };
+  render(<MockedProvider addTypename={false} mocks={[{
+    request: { query: CHANGE_CATEGORY, variables: {
+      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
+      changes: { category_hidden: !hidden },
+    } },
+    result: { data: { update_presents: { affected_rows: 2 } } },
+  }]}><MemoryRouter><Homepage profile={owner} refetch={refetch} /></MemoryRouter></MockedProvider>);
+  const action = hidden ? "Show" : "Hide";
+  fireEvent.click(screen.getByLabelText(action + " Books"));
+  expect(refetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText(action + " category"));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+});
+
+test("keeps the dashboard usable before category permissions are installed", async () => {
+  render(<MockedProvider addTypename={false} mocks={[
+    { request: { query: MY_DASHBOARD }, result: { errors: [
+      { message: "field category_hidden not found", extensions: { code: "validation-failed" } },
+    ] } },
+    { request: { query: LEGACY_DASHBOARD }, result: { data: { users: [profile] } } },
+  ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
+  fireEvent.click(await screen.findByLabelText("Hide Books"));
+  expect(await screen.findByText("Category visibility is not available yet.")).toBeInTheDocument();
+});
+
+test("explains missing category visibility write access without exposing request details", async () => {
+  const refresh = renderCategories([{
+    request: { query: CHANGE_CATEGORY, variables: {
+      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
+      changes: { category_hidden: true },
+    } },
+    result: { errors: [{
+      message: "field 'category_hidden' not found in type: 'presents_set_input' private-details",
+      extensions: { code: "validation-failed" },
+    }] },
+  }]);
+  fireEvent.click(screen.getByLabelText("Hide Books"));
+  fireEvent.click(screen.getByText("Hide category"));
+  const warning = await screen.findByRole("alert");
+  expect(warning).toHaveTextContent("UPDATE permission for presents.category_hidden");
+  expect(warning).not.toHaveTextContent("private-details");
+  expect(refresh).not.toHaveBeenCalled();
 });

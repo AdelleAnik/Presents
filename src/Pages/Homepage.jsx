@@ -1,3 +1,4 @@
+import CategoryEditor from "../Components/CategoryEditor";
 import HeaderTooltip from "../Components/HeaderTooltip";
 import Filter from "@mui/icons-material/TuneRounded";
 import Sort from "@mui/icons-material/SwapVertRounded";
@@ -93,10 +94,11 @@ function Homepage(props) {
   );
 }
 
-function GiftList({ listView, toggleView, getToken, profile, refetch, readOnly = false, selectedCategory, openCategory, backToCategories, initialHighlight }) {
+function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profile, refetch, readOnly = false, selectedCategory, openCategory, backToCategories, initialHighlight }) {
   const presents = profile.gifts;
   const compact = useMediaQuery("(max-width: 520px)");
   const [notice, setNotice] = useState("");
+  const [categoryEdit, setCategoryEdit] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [flyCard, setFlyCard] = useState(null); // { from, to, category, id }
   const [editingItem, setEditingItem] = useState(null);
@@ -127,7 +129,7 @@ function GiftList({ listView, toggleView, getToken, profile, refetch, readOnly =
   const filtering = query || visibility !== "all" || order !== "default";
   const results = presents.filter(gift =>
     (selectedCategory === null || gift.category === selectedCategory) &&
-    (visibility === "all" || Boolean(gift.is_public) === (visibility === "public")) &&
+    (visibility === "all" || Boolean(gift.is_public && !gift.category_hidden) === (visibility === "public")) &&
     [gift.name, gift.category, gift.description].some(value => value?.toLowerCase().includes(query))
   );
   if (order !== "default") {
@@ -167,6 +169,19 @@ function GiftList({ listView, toggleView, getToken, profile, refetch, readOnly =
 
   return (
     <div>
+      {!readOnly && categoryEdit && (
+        <CategoryEditor {...categoryEdit} categories={groupedPresents.map(([name]) => name)}
+          close={() => setCategoryEdit(null)}
+          saved={async message => {
+            setCategoryEdit(null);
+            try {
+              await refetch();
+              setNotice(message);
+            } catch {
+              setNotice("Please reload to see the latest changes.");
+            }
+          }} />
+      )}
       {!readOnly && showForm && (
         <AddItemForm
           presents={presents}
@@ -206,7 +221,14 @@ function GiftList({ listView, toggleView, getToken, profile, refetch, readOnly =
           <div className="categories">
             {groupedPresents.map(([category, items]) => (
               <CategoryCard key={category} ref={el => { categoryRefs.current[category] = el; }}
-                category={category} items={items} onClick={() => openCategory(category)} />
+                category={category} items={items} onClick={() => openCategory(category)}
+                edit={readOnly ? undefined : action => {
+                  if (action !== "rename" && visibilityUnavailable) {
+                    setNotice("Category visibility is not available yet.");
+                    return;
+                  }
+                  setCategoryEdit({ category, items, action });
+                }} />
             ))}
           </div>
         ) : (

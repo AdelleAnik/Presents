@@ -47,7 +47,9 @@ test.each([false, true])('shows public gifts with the viewer theme (signed in: %
       </MemoryRouter>
     </MockedProvider>
   );
-  fireEvent.click(await screen.findByText('Livros'));
+  await screen.findByText('Livros');
+  expect(screen.queryByLabelText(/^(Rename|Show|Hide) Livros/)).toBeNull();
+  fireEvent.click(screen.getByText('Livros'));
   expect(screen.getByText(signedIn ? 'My list' : 'Create my list'))
     .toHaveAttribute('href', signedIn ? '/dashboard' : '/sign-up');
   expect(screen.getByText('@ana')).toBeInTheDocument();
