@@ -7,6 +7,7 @@ import List from "@mui/icons-material/FormatListBulletedRounded";
 import Grid from "@mui/icons-material/GridViewRounded";
 import { GiftPhotos } from "../Components/GiftImage";
 import { removePhoto } from '../utils/photos';
+import { isCategoryWriteConflict } from '../utils/categoryWriteError';
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import React, { useEffect, useRef, useState } from "react";
 import './Homepage.css';
@@ -161,6 +162,10 @@ function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profi
       await refetch();
       setNotice("Gift deleted.");
     } catch (err) {
+      if (isCategoryWriteConflict(err)) {
+        setNotice("Your list is changing. Please try deleting again.");
+        return;
+      }
       console.error("Failed to delete:", err);
       alert("Something went wrong while deleting.");
     }
@@ -246,7 +251,7 @@ function GiftList({ visibilityUnavailable, listView, toggleView, getToken, profi
                     setNotice("Category visibility is not available yet.");
                     return;
                   }
-                  setCategoryEdit({ category, items, action, trigger });
+                  setCategoryEdit({ category, action, trigger });
                 }} />
             ))}
           </div>

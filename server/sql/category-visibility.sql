@@ -1,3 +1,5 @@
+-- Legacy visibility bootstrap. For the atomic upgrade and current Hasura
+-- permissions, follow atomic-category-visibility.md.
 -- Run in Hasura Data > SQL, default source. Leave transactions enabled.
 -- Before allowing user updates to this field, change the anonymous SELECT
 -- filter on presents to require BOTH is_public = true AND category_hidden = false.

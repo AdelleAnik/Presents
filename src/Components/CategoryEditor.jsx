@@ -1,31 +1,31 @@
 import { useState } from "react";
 import { gql, useMutation } from "@apollo/client";
 import Dialog from "@mui/material/Dialog";
+import { isCategoryWriteConflict } from "../utils/categoryWriteError";
 
 export const CHANGE_CATEGORY = gql`
-  mutation ChangeCategory($where: presents_bool_exp!, $changes: presents_set_input!) {
-    update_presents(where: $where, _set: $changes) { affected_rows }
+  mutation ChangeCategory($category: String!, $action: String!, $newName: String) {
+    change_present_category(args: {
+      category_name: $category, action_name: $action, new_name: $newName
+    }) { id }
   }
 `;
 
 function updateError(error) {
   const issue = error.graphQLErrors?.[0] ?? error.networkError?.result?.errors?.[0];
   const code = issue?.extensions?.code;
-  const detail = [issue?.extensions?.path, issue?.message].join(" ");
-  if (code === "validation-failed" && /\bcategory_hidden\b/.test(detail)) {
-    return "Category visibility is unavailable. Check the user UPDATE permission for presents.category_hidden.";
-  }
+  if (isCategoryWriteConflict(error)) return "Your list is changing. Please try again.";
+  if (/\bpresents_category_exists\b/.test(issue?.message)) return "That category already exists. Try another name.";
+  if (code === "validation-failed") return "Category changes are unavailable. Refresh and try again.";
   if (code === "permission-error" || code === "access-denied") {
-    return "Hasura denied the update. Check the user UPDATE rules for presents.";
+    return "You do not have access to change this category.";
   }
   if (code?.startsWith("jwt-")) return "Please sign in again and retry.";
   if (!issue && error.networkError) return "Could not reach Hasura. Check your connection and retry.";
-  const field = detail.match(/\b(update_presents|presents_set_input|presents_bool_exp|category|id|_in)\b/)?.[0];
-  const reason = [code, field].filter(Boolean).join(" / ");
-  return reason ? "Category update failed: " + reason : "Could not update the category. Please try again.";
+  return "Could not confirm the category change. Refresh your list before trying again.";
 }
 
-export default function CategoryEditor({ category, items, categories, close, saved, action }) {
+export default function CategoryEditor({ category, categories, close, saved, action }) {
   const rename = action === "rename";
   const show = action === "show";
   const title = rename ? "Rename category" : `${show ? "Show" : "Hide"} ${category}?`;
@@ -41,11 +41,12 @@ export default function CategoryEditor({ category, items, categories, close, sav
     if (rename && categories.some(other => other !== category && other.trim().toLowerCase() === next.toLowerCase())) {
       return setError("That category already exists. Try another name.");
     }
-    const where = { category: { _eq: category }, id: { _in: items.map(item => item.id) } };
-    const changes = rename ? { category: next } : { category_hidden: !show };
+    setError("");
     try {
-      const result = await change({ variables: { where, changes } });
-      if (result.data?.update_presents?.affected_rows !== items.length) {
+      const result = await change({ variables: { category, action, newName: rename ? next : null } });
+      const changed = result.data?.change_present_category;
+      if (!Array.isArray(changed)) throw new Error("Missing category mutation result");
+      if (!changed.length) {
         return saved("Your list changed. Please check the category.");
       }
       saved(rename ? "Category renamed." : show ? "Public profile updated." : "Category hidden.");

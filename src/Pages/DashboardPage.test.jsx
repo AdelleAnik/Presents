@@ -492,10 +492,9 @@ test("reuses a photo across category navigation and releases it on leaving the l
 test("renames only the selected category without changing gift visibility", async () => {
   const refetch = renderCategories([{
     request: { query: CHANGE_CATEGORY, variables: {
-      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
-      changes: { category: "Stories" },
+      category: "Books", action: "rename", newName: "Stories",
     } },
-    result: { data: { update_presents: { affected_rows: 2 } } },
+    result: { data: { change_present_category: [{ id: 1 }] } },
   }]);
   await chooseCategoryAction("Rename category");
   const input = await screen.findByLabelText("Category name");
@@ -524,10 +523,9 @@ test.each([false, true])("toggles category visibility independently of individua
   const owner = { ...profile, gifts: profile.gifts.map(item => ({ ...item, category_hidden: hidden })) };
   render(<MockedProvider addTypename={false} mocks={[{
     request: { query: CHANGE_CATEGORY, variables: {
-      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
-      changes: { category_hidden: !hidden },
+      category: "Books", action: hidden ? "show" : "hide", newName: null,
     } },
-    result: { data: { update_presents: { affected_rows: 2 } } },
+    result: { data: { change_present_category: [{ id: 1 }] } },
   }]}><MemoryRouter><Homepage profile={owner} refetch={refetch} /></MemoryRouter></MockedProvider>);
   const action = hidden ? "Show" : "Hide";
   const category = screen.getByRole("button", { name: /Books.*2 items/ });
@@ -559,20 +557,34 @@ test("keeps the dashboard usable before category permissions are installed", asy
 test("explains missing category visibility write access without exposing request details", async () => {
   const refresh = renderCategories([{
     request: { query: CHANGE_CATEGORY, variables: {
-      where: { category: { _eq: "Books" }, id: { _in: [1, 2] } },
-      changes: { category_hidden: true },
+      category: "Books", action: "hide", newName: null,
     } },
     result: { errors: [{
-      message: "field 'category_hidden' not found in type: 'presents_set_input' private-details",
+      message: "field 'change_present_category' not found private-details",
       extensions: { code: "validation-failed" },
     }] },
   }]);
   await chooseCategoryAction("Hide category");
   fireEvent.click(within(await screen.findByRole("dialog")).getByText("Hide category"));
   const warning = await screen.findByRole("alert");
-  expect(warning).toHaveTextContent("UPDATE permission for presents.category_hidden");
+  expect(warning).toHaveTextContent("Category changes are unavailable");
   expect(warning).not.toHaveTextContent("private-details");
   expect(refresh).not.toHaveBeenCalled();
+});
+
+test("keeps a contested hide open and lets an owner retry", async () => {
+  const request = { query: CHANGE_CATEGORY, variables: { category: "Books", action: "hide", newName: null } };
+  const refresh = renderCategories([
+    { request, result: { errors: [{ message: "Check constraint violation. presents_category_busy" }] } },
+    { request, result: { data: { change_present_category: [{ id: 1 }] } } },
+  ]);
+  await chooseCategoryAction("Hide category");
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByText("Hide category"));
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Please try again");
+  expect(refresh).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByText("Hide category"));
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 });
 
 async function chooseCategoryAction(name) {
