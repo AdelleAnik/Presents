@@ -8,6 +8,35 @@ body { background: var(--page-background); margin: 0; font-family: system-ui, sa
 .topbar .brand { font-size: 1.6rem; font-weight: 850; text-decoration: none; letter-spacing: -.05em; }
 .tools, .hero { text-align: center; overflow-wrap: anywhere; }
 .tools { margin: 20px auto 30px; }
+.profile-tools { margin: 0 auto 18px; }
+.topbar .list-link, a.public-handle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  text-decoration: none;
+}
+.topbar .list-link {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 24px;
+  font-size: .9rem;
+  background: var(--action-background);
+}
+.topbar .create-list { background: var(--primary); color: var(--on-primary); }
+.topbar .list-link:hover, a.public-handle:hover { box-shadow: 0 3px 12px var(--card-shadow); }
+a.public-handle { min-height: 26px; }
+a.public-handle svg { flex-shrink: 0; }
+.profile-tools .avatar { margin-top: 12px; }
+.public-handle {
+  width: fit-content;
+  margin: 8px 0 0 auto;
+  overflow-wrap: anywhere;
+  padding: 6px 15px;
+  border-radius: 20px;
+  background: var(--badge-background);
+  color: var(--badge-text);
+  font: 650 .95rem/1.4 system-ui, sans-serif;
+}
 .actions { justify-content: center; }
 .actions button, .actions a, .primary { display: inline-block; border: 0; border-radius: 30px; padding: 11px 18px; font: 600 .9rem system-ui; color: var(--link); background: var(--action-background); text-decoration: none; cursor: pointer; }
 .actions button:hover, .actions a:hover { background: var(--surface); }

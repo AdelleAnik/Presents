@@ -257,7 +257,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
       void removePhoto(getToken, initialData.image_url);
     }
     const rect = button?.getBoundingClientRect();
-    onSuccess();
+    onSuccess(isEditMode ? "Gift updated!" : "Gift added!");
     onClose();
     if (!isEditMode && rect) {
       sparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);

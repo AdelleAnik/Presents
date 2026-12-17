@@ -5,6 +5,14 @@ import { MockedProvider } from '@apollo/client/testing';
 import { gql } from '@apollo/client';
 import PublicProfilePage from './PublicProfilePage';
 
+vi.mock('@clerk/clerk-react', async () => {
+  const { useSettings } = await import('../themes/ThemeSettings');
+  return {
+    SignedIn: ({ children }) => useSettings() ? children : null,
+    SignedOut: ({ children }) => useSettings() ? null : children,
+  };
+});
+
 const request = {
   query: gql`query PublicProfile($username: String!) {
     users(where: {username: {_eq: $username}}, limit: 1) {
@@ -40,6 +48,10 @@ test.each([false, true])('shows public gifts with the viewer theme (signed in: %
     </MockedProvider>
   );
   fireEvent.click(await screen.findByText('Livros'));
+  expect(screen.getByText(signedIn ? 'My list' : 'Create my list'))
+    .toHaveAttribute('href', signedIn ? '/dashboard' : '/sign-up');
+  expect(screen.getByText('@ana')).toBeInTheDocument();
+  expect(screen.queryByText(/public gifts/i)).toBeNull();
   expect(screen.queryByLabelText('Edit gift')).toBeNull();
   expect(screen.queryByLabelText('Delete gift')).toBeNull();
   expect(screen.queryByLabelText('Add gift')).toBeNull();

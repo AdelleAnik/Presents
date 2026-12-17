@@ -30,7 +30,8 @@ function show(users) {
 
 test("shows the linked profile and count", async () => {
   show([profile]);
-  expect(await screen.findByText(/@ana.*2 gifts/)).toBeInTheDocument();
+  expect(await screen.findByText('@ana')).toHaveClass('public-handle');
+  expect(screen.queryByText(/2 gifts/i)).toBeNull();
   fireEvent.click(screen.getByText("Books"));
   expect(screen.getByText("Private", { selector: ".visibility" })).toBeInTheDocument();
   expect(screen.getByText("Public", { selector: ".visibility" })).toBeInTheDocument();
@@ -301,7 +302,7 @@ test("updates the share link when the username changes", async () => {
   expect(screen.queryByLabelText(/photo/i)).toBeNull();
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@flora/);
-  expect(screen.getByText("View public profile")).toHaveAttribute("href", "/u/flora");
+  expect(screen.getByText("@flora")).toHaveAttribute("href", "/u/flora");
   fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   const whatsapp = new URL(screen.getByText("WhatsApp").closest("a").href);
   expect(whatsapp.origin).toBe("https://wa.me");
@@ -313,8 +314,11 @@ test("updates the share link when the username changes", async () => {
 test("combines search, visibility and price order and restores categories", async () => {
   show([{ ...profile, gifts: profile.gifts.map((gift, i) => ({ ...gift, price: i ? "8" : "120" })) }]);
   fireEvent.change(await screen.findByLabelText("Search gifts"), { target: { value: "FICTION" } });
+  fireEvent.click(screen.getByRole("button", { name: "List view" }));
+  expect(screen.getByText("Book 1").closest("section")).toHaveClass("list-view");
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Sort by price" }));
   fireEvent.click(screen.getByRole("option", { name: "Low to high" }));
+  expect(screen.getByLabelText("Sort by price").closest(".gift-filter")).toHaveClass("active");
   expect(screen.getAllByText(/^Book [12]$/)[0]).toHaveTextContent("Book 2");
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Visibility" }));
   fireEvent.click(screen.getByRole("option", { name: "Private" }));
@@ -421,7 +425,7 @@ test.each([false, true])("replaces a legacy link with the saved name (taken: %s)
     { request: request(username), result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...owner, username }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  expect(await screen.findByText("View public profile")).toHaveAttribute("href", "/u/" + username);
+  expect(await screen.findByText("@" + username)).toHaveAttribute("href", "/u/" + username);
   fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   fireEvent.click(screen.getByText("Copy link"));
   await screen.findByText(window.location.origin + "/u/" + username);

@@ -1,3 +1,5 @@
+import OpenInNew from "@mui/icons-material/OpenInNewRounded";
+import HeaderTooltip from "./HeaderTooltip";
 import Dialog from "@mui/material/Dialog";
 import ProfileNames, { generatedHandle, handle, profileLabel } from "./ProfileNames";
 import { useEffect, useRef, useState } from "react";
@@ -89,12 +91,15 @@ export default function ProfileTools({ profile, refetch, publicPath, editing, on
   if (pending) return <p role="status">Setting up your public link...</p>;
 
   return (
-    <section className="tools">
+    <section className="tools profile-tools">
+      {publicPath ? (
+        <HeaderTooltip title="View public profile">
+          <Link className="public-handle" to={publicPath}>
+            {profileLabel(profile)} <OpenInNew sx={{ fontSize: 16 }} />
+          </Link>
+        </HeaderTooltip>
+      ) : <p className="public-handle">{profileLabel(profile)}</p>}
       {profile.avatar_url && <img className="avatar" src={profile.avatar_url} referrerPolicy="no-referrer" alt="" />}
-      <p>{profileLabel(profile)} · {profile.gifts.length} gifts</p>
-      <nav className="actions">
-        {publicPath && <Link to={publicPath}>View public profile</Link>}
-      </nav>
       {failed && <p role="alert">Choose a username to finish setting up your public link.</p>}
       {editing && (
         <Dialog open aria-labelledby="profile-title" className="profile-dialog"
@@ -112,7 +117,7 @@ export default function ProfileTools({ profile, refetch, publicPath, editing, on
           </form>
         </Dialog>
       )}
-      {!editing && <p role="status">{status}</p>}
+      {!editing && status && <p role="status">{status}</p>}
     </section>
   );
 }
