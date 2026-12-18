@@ -66,6 +66,41 @@ function renderList(mocks) {
   return refetch;
 }
 
+test.each([false, true])("shows category creation help when suggestions are empty (existing categories: %s)", async hasCategories => {
+  const gift = { owner_id: 7, is_public: true, category: "Handmade", name: "A handwritten letter",
+    price: "", url: "", description: "", image_url: "" };
+  const owner = hasCategories ? profile : { ...profile, gifts: [] };
+  const refetch = vi.fn().mockResolvedValue({});
+  const mocks = [
+    { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
+      result: { data: { users: [{ user_id: 7 }] } } },
+    { request: { query: ADD_PRESENT, variables: { gift } },
+      result: { data: { insert_presents: { affected_rows: 1 } } } },
+  ];
+  render(<MockedProvider mocks={mocks} addTypename={false}>
+    <MemoryRouter><Homepage profile={owner} refetch={refetch} /></MemoryRouter>
+  </MockedProvider>);
+  fireEvent.click(screen.getByLabelText("Add gift"));
+  const category = screen.getByRole("combobox", { name: "Category" });
+  const creationHelp = "Type a new category name.";
+  act(() => category.focus());
+  if (hasCategories) {
+    expect(await screen.findByRole("option", { name: "Books" })).toBeVisible();
+    expect(screen.queryByText(creationHelp)).toBeNull();
+  } else {
+    expect(await screen.findByText(creationHelp)).toBeVisible();
+  }
+
+  fireEvent.change(category, { target: { value: gift.category } });
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(screen.getByText(creationHelp)).toBeVisible();
+  expect(screen.getByText(creationHelp).closest(".category-menu")).toBeInTheDocument();
+  expect(category).toHaveValue(gift.category);
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: gift.name } });
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+});
+
 test.each([
   ["Add gift", "Add a Gift"],
   ["Edit gift", "Edit Gift"],
@@ -186,16 +221,24 @@ test("editing validates a supplied link and allows removing price and link", asy
   await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
 });
 
-test("saves a gift with only a name and the current category", async () => {
-  const gift = { owner_id: 7, is_public: false, category: "Books", name: "A handwritten letter",
+test.each([false, true])("defaults a new gift to public in the current category (hidden: %s)", async categoryHidden => {
+  const owner = { ...profile, gifts: profile.gifts.map(gift => ({ ...gift, category_hidden: categoryHidden })) };
+  const gift = { owner_id: 7, is_public: true, category: "Books", name: "A handwritten letter",
     price: "", url: "", description: "", image_url: "" };
-  const refetch = renderList([
+  const refetch = vi.fn().mockResolvedValue({});
+  const mocks = [
     { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
       result: { data: { users: [{ user_id: 7 }] } } },
     { request: { query: ADD_PRESENT, variables: { gift } },
       result: { data: { insert_presents: { affected_rows: 1, returning: [] } } } },
-  ]);
+  ];
+  render(<MockedProvider mocks={mocks} addTypename={false}>
+    <MemoryRouter><Homepage profile={owner} refetch={refetch} /></MemoryRouter>
+  </MockedProvider>);
+  fireEvent.click(screen.getByText("Books"));
   fireEvent.click(screen.getByLabelText("Add gift"));
+  expect(screen.getByRole("switch", { name: "Show on my public profile" })).toBeChecked();
+  expect(Boolean(screen.queryByText("This gift will appear when you show this category again."))).toBe(categoryHidden);
   fireEvent.change(document.querySelector('input[name="name"]'), { target: { value: gift.name } });
   fireEvent.click(screen.getByText("Add"));
   await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
@@ -226,6 +269,7 @@ test("adds a private gift linked to the current profile and normalizes decimal c
       result: { data: { insert_presents: { affected_rows: 1, returning: [] } } } },
   ]);
   fireEvent.click(screen.getByLabelText("Add gift"));
+  fireEvent.click(screen.getByRole("switch", { name: "Show on my public profile" }));
   for (const key of ["name", "price", "description", "url"]) {
     fireEvent.change(document.querySelector('input[name="' + key + '"]'), { target: { value: key === "price" ? "10,25" : fields[key] } });
   }
@@ -245,6 +289,18 @@ test("changes visibility without sending owner or primary key as edits", async (
   await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
 });
 
+test.each([0, 1])("keeps existing gift visibility when editing gift %s", async giftIndex => {
+  const { id, category_hidden, ...changes } = profile.gifts[giftIndex];
+  const refetch = renderList([{
+    request: { query: UPDATE_PRESENT, variables: { id, changes } },
+    result: { data: { update_presents_by_pk: { id } } },
+  }]);
+  fireEvent.click(screen.getAllByLabelText("Edit gift")[giftIndex]);
+  expect(screen.getByRole("switch", { name: "Show on my public profile" }).checked).toBe(changes.is_public);
+  fireEvent.click(screen.getByRole("button", { name: "Update" }));
+  await waitFor(() => expect(refetch).toHaveBeenCalledOnce());
+});
+
 test("deletes only the confirmed gift", async () => {
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   const refetch = renderList([{
@@ -259,7 +315,7 @@ test("deletes only the confirmed gift", async () => {
 
 test("keeps the draft and reports a rejected insert without exposing server data", async () => {
   const gift = { category: "Skincare", name: "Cream", price: "25", description: "30ml",
-    url: "https://a.co/d/example", image_url: "", owner_id: 7, is_public: false };
+    url: "https://a.co/d/example", image_url: "", owner_id: 7, is_public: true };
   const refetch = renderList([
     { request: { query: gql`query MyProfile { users(limit: 2) { user_id } }` },
       result: { data: { users: [{ user_id: 7 }] } } },

@@ -46,16 +46,17 @@ test('typed links load once on blur and empty links do nothing', async () => {
   expect(global.fetch).toHaveBeenCalledOnce();
   expect(screen.queryByRole('progressbar')).toBeNull();
 });
-test('store errors allow retry without losing manual edits', async () => {
-  global.fetch = vi.fn().mockResolvedValueOnce({ ok: false })
-    .mockResolvedValueOnce({ ok: true, json: async () => ({ name: 'Book', price: '15' }) });
+test('store errors show a plain manual-entry message without retrying on blur', async () => {
+  global.fetch = vi.fn().mockResolvedValue({ ok: false });
   render(<Form />);
   paste();
-  expect(await screen.findByText(/Could not read/)).toBeInTheDocument();
-  expect(screen.getByDisplayValue('https://example.com/p')).toBeEnabled();
+  const hint = await screen.findByText('Unable to read link. Please enter the remaining details manually.');
+  expect(hint).toHaveAttribute('role', 'status');
+  expect(hint.childElementCount).toBe(0);
+  const link = screen.getByDisplayValue('https://example.com/p');
+  expect(link).toBeEnabled();
+  fireEvent.blur(link);
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'My book' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByText('15')).toBeInTheDocument();
   expect(screen.getByDisplayValue('My book')).toBeInTheDocument();
-  expect(screen.queryByText('Try again')).toBeNull();
+  expect(global.fetch).toHaveBeenCalledOnce();
 });

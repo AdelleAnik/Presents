@@ -3,10 +3,10 @@ import PhotoField from './PhotoField';
 import { uploadPhoto, removePhoto } from '../utils/photos';
 import { isCategoryWriteConflict } from '../utils/categoryWriteError';
 import ProductLink from './ProductLink';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { Children, forwardRef, useEffect, useLayoutEffect, useState } from 'react';
 import Modal from '@mui/material/Modal';
 import { gql, useApolloClient, useMutation } from '@apollo/client';
-import { Grid, TextField, Typography, Button, FormControl, Autocomplete } from '@mui/material';
+import { Grid, TextField, Typography, Button, FormControl, Autocomplete, Paper } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import BackspaceOutlined from '@mui/icons-material/BackspaceOutlined';
@@ -75,6 +75,16 @@ function validateGift({ name, category, price, url }) {
   return errors;
 }
 
+const CategorySuggestions = forwardRef(function CategorySuggestions({ children, ...props }, ref) {
+  return (
+    <Paper {...props} ref={ref}>
+      {Children.toArray(children).length ? children : (
+        <p className="category-empty" role="status">Type a new category name.</p>
+      )}
+    </Paper>
+  );
+});
+
 function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSuccess, setFlyCard, categoryRefs, initialData = null }) {
   const [modal, setModal] = useState(null);
   // The on-screen keyboard can shrink the visible area without changing dvh.
@@ -104,7 +114,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
     url: initialData?.url || '',
   });
 
-  const [isPublic, setIsPublic] = useState(initialData?.is_public === true);
+  const [isPublic, setIsPublic] = useState(!isEditMode || initialData.is_public === true);
   const { getToken } = useAuth();
   const [photo, setPhoto] = useState(null);
   const [preparing, setPreparing] = useState(false);
@@ -356,6 +366,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
                   <FormControl fullWidth variant="outlined">
                     <Autocomplete
                       freeSolo
+                      openOnFocus
                       disableClearable={!formData.category.trim()}
                       clearIcon={<BackspaceOutlined fontSize="small" />}
                       sx={{
@@ -370,6 +381,7 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
                       options={categories}
                       value={formData.category}
                       onChange={handleCategoryChange}
+                      slots={{ paper: CategorySuggestions }}
                       slotProps={{
                         paper: { className: 'gift-filter-menu category-menu' },
                         popper: { modifiers: [{ name: 'offset', options: { offset: [0, 6] } }] },
@@ -393,10 +405,6 @@ function AddItemForm({ presents = [], categories, defaultCategory, onClose, onSu
                       )}
 
                     />
-                    {!(submitted && errors.category) && <Typography
-                      variant="caption" className="gift-hint">
-                      Pick a category or type a new one.
-                    </Typography>}
                   </FormControl>
                 ) : (
                   <TextField

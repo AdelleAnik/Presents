@@ -148,13 +148,19 @@
   text-align: left;
 }
 .gift-modal .gift-hint::before { content: "\1F4A1"; font-style: normal; }
-.gift-modal .gift-hint button { white-space: nowrap; }
 @media (max-height: 450px) {
   .gift-modal form { padding-block: 10px !important; }
   .gift-modal #gift-form-title { margin-bottom: 2px; font-size: 1.25rem; }
 }
 
 .gift-filter-menu.category-menu.MuiPaper-root { margin: 0; overflow: hidden; }
+.category-menu .category-empty {
+  margin: 0;
+  padding: 12px;
+  color: var(--filter-text);
+  font: 550 .9rem/1.4 system-ui, sans-serif;
+}
+
 .category-menu .MuiAutocomplete-listbox {
   padding: 5px;
   box-sizing: border-box;
