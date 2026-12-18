@@ -9,6 +9,7 @@ import { UserButton, useAuth } from "@clerk/clerk-react";
 import BrandLink from "../Components/BrandLink";
 import ProfileTools from "../Components/ProfileTools";
 import ListLoader from "../Components/ListLoader";
+import { publicProfilePath } from "../utils/publicProfilePath";
 
 const dashboardQuery = includeVisibility => gql`
   query MyDashboard {
@@ -91,7 +92,7 @@ export default function DashboardPage() {
   });
   const profile = data?.users?.length === 1 ? data.users[0] : null;
   const publicPath = profile?.username && !generatedHandle(profile.username)
-    ? "/u/" + encodeURIComponent(profile.username) : null;
+    ? publicProfilePath(profile.username) : null;
   return (
     <main className="shell">
       <header className="topbar">

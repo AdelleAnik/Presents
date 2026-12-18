@@ -1,10 +1,20 @@
 import ThemePicker from "./themes/ThemePicker";
 import "./App.css";
-import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { SignedIn, SignedOut, SignIn, SignUp, UserButton } from "@clerk/clerk-react";
 import BrandLink from "./Components/BrandLink";
 import PublicProfilePage from "./Pages/PublicProfilePage";
 import DashboardPage from "./Pages/DashboardPage";
+import { publicProfilePath } from "./utils/publicProfilePath";
+
+function LegacyPublicProfile() {
+  const { username } = useParams();
+  const { search, hash } = useLocation();
+  const pathname = publicProfilePath(username);
+
+  if (pathname.startsWith("/u/")) return <PublicProfilePage />;
+  return <Navigate to={{ pathname, search, hash }} replace />;
+}
 
 function AuthPage({ children }) {
   return (
@@ -42,13 +52,14 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="/sign-in/*" element={<AuthPage><SignIn signUpUrl="/sign-up" fallbackRedirectUrl="/dashboard" routing="path" path="/sign-in" /></AuthPage>} />
         <Route path="/sign-up/*" element={<AuthPage><SignUp fallbackRedirectUrl="/dashboard" signInUrl="/sign-in" routing="path" path="/sign-up" /></AuthPage>} />
-        <Route path="/u/:username" element={<PublicProfilePage />} />
+        <Route path="/u/:username" element={<LegacyPublicProfile />} />
         <Route path="/dashboard" element={
           <>
             <SignedOut><Navigate to="/sign-in" replace /></SignedOut>
             <SignedIn><DashboardPage /></SignedIn>
           </>
         } />
+        <Route path="/:username" element={<PublicProfilePage />} />
       </Routes>
     </BrowserRouter>
   );

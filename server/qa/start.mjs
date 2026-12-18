@@ -147,7 +147,7 @@ function controls() {
   <h1>MyPresents isolated QA</h1><ul>
   <li><a href="/dashboard?qa=owner">Owner dashboard</a></li>
   <li><a href="/dashboard?qa=other">Other owner dashboard</a></li>
-  <li><a href="/u/qa-owner?qa=visitor">Anonymous owner profile</a></li>
+  <li><a href="/qa-owner?qa=visitor">Anonymous owner profile</a></li>
   <li><a href="/__qa/photos">In-memory photo activity</a></li></ul>
   <form method="post" action="/__qa/lock"><button>Hold owner lock for 18 seconds</button></form>
   <form method="post" action="/__qa/drop-save"><button>Drop the next successful gift save response</button></form>
