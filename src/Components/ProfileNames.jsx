@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useUser } from "@clerk/clerk-react";
+import { publicProfilePath } from "../utils/publicProfilePath";
 
 export const generatedHandle = username => /^wish-[a-f0-9]{16}$/.test(username);
 export const profileLabel = profile => generatedHandle(profile.username)
@@ -31,7 +32,7 @@ export default function ProfileNames({ profile }) {
     <label>Username<input required name="username" pattern="[a-zA-Z0-9_\-]{1,40}" maxLength={40}
       title="Letters, numbers, underscores or hyphens" autoCapitalize="none"
       value={username} onChange={event => setCustom(event.target.value.toLowerCase().replace(/\s/g, ""))} /></label>
-    {username && <small style={{ overflowWrap: "anywhere" }}>/u/{username.toLowerCase()}</small>}
+    {username && <small style={{ overflowWrap: "anywhere" }}>{publicProfilePath(username.toLowerCase())}</small>}
     {profile && username !== profile.username && <small>Saving this username will change your public link.</small>}
     {suggest && <small>Your name and username will be public when you save.</small>}
   </>;

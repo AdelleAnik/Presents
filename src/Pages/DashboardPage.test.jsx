@@ -295,6 +295,7 @@ test("confirms a name-based username before creating a new list and handles coll
     dashboardResult([{ ...profile, username: "ana2", gifts: [] }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
   expect(await screen.findByLabelText("Username")).toHaveValue("analuisa");
+  expect(screen.getByText("/analuisa")).toBeInTheDocument();
   fireEvent.click(screen.getByText("Create my list"));
   await screen.findByText(/username is taken/);
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Ana2" } });
@@ -332,13 +333,13 @@ test("updates the share link when the username changes", async () => {
   expect(screen.queryByLabelText(/photo/i)).toBeNull();
   fireEvent.click(screen.getByText("Save profile"));
   await screen.findByText(/@flora/);
-  expect(screen.getByText("@flora")).toHaveAttribute("href", "/u/flora");
+  expect(screen.getByText("@flora")).toHaveAttribute("href", "/flora");
   fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   const whatsapp = new URL(screen.getByText("WhatsApp").closest("a").href);
   expect(whatsapp.origin).toBe("https://wa.me");
-  expect(whatsapp.searchParams.get("text")).toBe(window.location.origin + "/u/flora");
+  expect(whatsapp.searchParams.get("text")).toBe(window.location.origin + "/flora");
   fireEvent.click(screen.getByText("Copy link"));
-  expect(await screen.findByText(window.location.origin + "/u/flora")).toBeInTheDocument();
+  expect(await screen.findByText(window.location.origin + "/flora")).toBeInTheDocument();
 });
 
 test("combines search, visibility and price order and restores categories", async () => {
@@ -389,15 +390,15 @@ test("Back returns to the dashboard before login and Forward restores the catego
 
 test("a direct public category link keeps the profile and unrelated parameters", () => {
   const user = { ...profile, display_name: "Ana Silva", gifts: [{ ...profile.gifts[0], category: "Café & Tea" }] };
-  render(<MockedProvider><MemoryRouter initialEntries={["/u/ana?ref=share&category=Caf%C3%A9+%26+Tea"]}>
+  render(<MockedProvider><MemoryRouter initialEntries={["/ana?ref=share&category=Caf%C3%A9+%26+Tea"]}>
     <HistoryControls /><Homepage profile={user} readOnly />
   </MemoryRouter></MockedProvider>);
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("🎁 Ana’s wishlist");
   expect(screen.getByText("Book 1")).toBeInTheDocument();
   fireEvent.click(screen.getByText("← Categories"));
-  expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share");
+  expect(screen.getByTestId("url").textContent).toBe("/ana?ref=share");
   fireEvent.click(screen.getByText("Café & Tea"));
-  expect(screen.getByTestId("url").textContent).toBe("/u/ana?ref=share&category=Caf%C3%A9+%26+Tea");
+  expect(screen.getByTestId("url").textContent).toBe("/ana?ref=share&category=Caf%C3%A9+%26+Tea");
 });
 
 const generated = { ...profile, username: "wish-0123456789abcdef", display_name: "Gift lover" };
@@ -455,10 +456,10 @@ test.each([false, true])("replaces a legacy link with the saved name (taken: %s)
     { request: request(username), result: { data: { update_users: { affected_rows: 1 } } } },
     dashboardResult([{ ...owner, username }]),
   ]}><MemoryRouter><DashboardPage /></MemoryRouter></MockedProvider>);
-  expect(await screen.findByText("@" + username)).toHaveAttribute("href", "/u/" + username);
+  expect(await screen.findByText("@" + username)).toHaveAttribute("href", "/" + username);
   fireEvent.click(screen.getByRole("button", { name: "Share public profile" }));
   fireEvent.click(screen.getByText("Copy link"));
-  await screen.findByText(window.location.origin + "/u/" + username);
+  await screen.findByText(window.location.origin + "/" + username);
   fireEvent.click(screen.getByRole("button", { name: "Edit public profile" }));
   expect(screen.getByLabelText("Username")).toHaveValue(username);
   fireEvent.change(screen.getByLabelText("Username"), { target: { value: "New Name" } });
