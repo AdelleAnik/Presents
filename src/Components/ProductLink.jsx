@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/clerk-react';
 import { useEffect, useRef, useState } from 'react';
-import { Button, CircularProgress, TextField, Typography } from '@mui/material';
+import { CircularProgress, TextField, Typography } from '@mui/material';
 
 const keys = ['name', 'price', 'image_url'];
 
@@ -77,7 +77,10 @@ export default function ProductLink({ formData, setFormData, saving, validation,
         ? 'This store uses another currency. You can add a price in CAD.'
         : 'Review the details and choose a category.');
     } catch {
-      if (controller.current === request) setStatus('failed');
+      if (controller.current === request) {
+        setStatus('failed');
+        setMessage('Unable to read link. Please enter the remaining details manually.');
+      }
     } finally {
       clearTimeout(timeout);
       if (controller.current === request) controller.current = null;
@@ -115,13 +118,7 @@ export default function ProductLink({ formData, setFormData, saving, validation,
       />
       {!validation?.error && (
         <Typography component="div" role="status" variant="caption" className="gift-hint">
-          {status === 'failed' ? <>
-            Could not read this store. Enter details manually or{' '}
-            <Button type="button" disabled={saving} onClick={() => fill(formData.url.trim())}
-              sx={{ p: 0, minWidth: 0, color: 'var(--retry)', textTransform: 'none', font: 'inherit', fontWeight: 700 }}>
-              Try again
-            </Button>
-          </> : status === 'loading' ? 'Looking up product…' : message || 'Paste a product link to autofill details.'}
+          {status === 'loading' ? 'Looking up product…' : message || 'Paste a product link to autofill details.'}
         </Typography>
       )}
     </div>
